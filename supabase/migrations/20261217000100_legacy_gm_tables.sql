@@ -72,3 +72,7 @@ $$;
 
 revoke all on function public.upsert_gm_position_stats(jsonb) from public, anon, authenticated;
 grant execute on function public.upsert_gm_position_stats(jsonb) to service_role;
+
+-- normalize_player_name (migração anterior) só usa nomes qualificados; fixar o
+-- search_path atende ao alerta function_search_path_mutable do Supabase.
+alter function public.normalize_player_name(text) set search_path = '';

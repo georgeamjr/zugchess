@@ -6,6 +6,8 @@ Fontes:
   twic       The Week in Chess (partidas OTB recentes, com Elo FIDE e FIDE ID)
   pgnmentor  Arquivos por jogador do PGN Mentor (GMs clássicos e atuais)
   file       Um ou mais arquivos .pgn/.zip locais
+  jsonl      Lotes já validados (.jsonl ou .jsonl.gz, uma linha por partida no
+             formato de games_staging), só envia para o banco
 
 Regras de filtro (padrão):
   * só xadrez clássico padrão (sem variantes, sem FEN inicial);
@@ -422,16 +424,53 @@ def write_rows_csv(out_dir, ref, rows):
     return path
 
 
+def upload_jsonl(a):
+    import gzip
+    import json
+    if not (a.rest or a.db):
+        sys.exit("jsonl precisa de --rest ou DATABASE_URL")
+    conn = None
+    if not a.rest:
+        import psycopg
+        conn = psycopg.connect(a.db)
+    sent = inserted = 0
+    batch = []
+
+    def flush():
+        nonlocal inserted
+        if batch:
+            n = write_rows_rest(os.environ["SUPABASE_URL"], batch) if a.rest else write_rows_db(conn, batch)
+            inserted += n
+            print(f"{sent} enviadas, {inserted} novas", flush=True)
+            batch.clear()
+
+    for path in a.paths or []:
+        opener = gzip.open if path.endswith(".gz") else open
+        with opener(path, "rt", encoding="utf-8") as fh:
+            for line in fh:
+                if a.limit and sent >= a.limit:
+                    break
+                batch.append(json.loads(line))
+                sent += 1
+                if len(batch) >= 10000:
+                    flush()
+    flush()
+    print(f"TOTAL: {sent} enviadas, {inserted} inseridas")
+    if conn is not None:
+        conn.close()
+
+
 # ---------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", choices=["twic", "pgnmentor", "file"])
+    ap.add_argument("source", choices=["twic", "pgnmentor", "file", "jsonl"])
     ap.add_argument("--from", dest="frm", type=int, help="TWIC: primeira edição (ex.: 920)")
     ap.add_argument("--to", type=int, help="TWIC: última edição")
     ap.add_argument("--players", nargs="*", help="pgnmentor: nomes dos arquivos (ex.: Carlsen Kasparov)")
     ap.add_argument("--all-players", action="store_true", help="pgnmentor: todos os jogadores do site")
     ap.add_argument("--paths", nargs="*", help="file: arquivos .pgn ou .zip")
     ap.add_argument("--min-elo", type=int, default=1700)
+    ap.add_argument("--limit", type=int, help="jsonl: para depois de N partidas")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--dry-run", action="store_true", help="só valida e conta, não grava")
     ap.add_argument("--csv-dir", help="grava CSVs (formato da games_staging) em vez do banco")
@@ -439,6 +478,8 @@ def main():
     ap.add_argument("--rest", action="store_true", help="grava pela API do Supabase (SUPABASE_URL)")
     a = ap.parse_args()
 
+    if a.source == "jsonl":
+        return upload_jsonl(a)
     if a.source == "twic":
         if not (a.frm and a.to):
             ap.error("twic precisa de --from e --to")

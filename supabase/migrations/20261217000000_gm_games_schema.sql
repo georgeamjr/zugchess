@@ -25,7 +25,7 @@ exception when duplicate_object then null; end $$;
 
 -- Nome normalizado para casar "Carlsen, Magnus" / "Carlsen,M" sem acento e sem caixa.
 create or replace function public.normalize_player_name(n text)
-returns text language sql immutable parallel safe as $$
+returns text language sql immutable parallel safe set search_path = '' as $$
   select regexp_replace(lower(extensions.unaccent('extensions.unaccent'::regdictionary, coalesce(n, ''))), '[^a-z0-9]+', '', 'g')
 $$;
 

@@ -777,6 +777,17 @@
             </div>
           </div>
 
+          <!-- Posição na Base de GMs (Supabase) -->
+          <div id="studio-gm-explorer-card" class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Esta Posição na Base de GMs</span>
+              <span id="studio-gm-explorer-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">—</span>
+            </div>
+            <div id="studio-gm-explorer-body" class="mt-2 text-xs leading-relaxed text-slate-200">
+              <p class="text-slate-400">Carregando partidas de Grandes Mestres...</p>
+            </div>
+          </div>
+
           <!-- Lista de Lances Anotada + Resumo de Erros da Partida -->
           <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <!-- Lista de Lances -->
@@ -800,7 +811,7 @@
   </div>
 
   <footer class="mt-16 border-t border-slate-800/80 py-6 text-center text-xs text-slate-500 no-print">
-    ZugChess v0.3 • Análise client-side via API pública do Chess.com, Stockfish WASM & Base de Grandes Mestres • Nenhum dado é enviado a servidores externos.
+    ZugChess v0.3 • Análise client-side via API pública do Chess.com, Stockfish WASM & Base de Grandes Mestres • As posições analisadas no Estúdio são consultadas na base de partidas de GMs do ZugChess (Supabase); nenhum dado pessoal é enviado.
   </footer>
 
   <script>
@@ -2738,6 +2749,222 @@
       }
     }
 
+    // =========================================================================
+    // POSIÇÃO NA BASE DE GMs (Supabase: tabela gm_position_moves + games_view)
+    // =========================================================================
+    // Chave pública (publishable) do Supabase: só permite leitura das tabelas públicas.
+    const SUPABASE_URL = 'https://dlgljibbufdczmbtrzuk.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Nsbav8jT_7R_vDh7pw8q4w_YOgMAUAo';
+    const GM_EXPLORER_MAX_PLY = 40; // a base guarda os 20 primeiros lances (40 meios-lances)
+
+    async function supabaseGet(pathAndQuery) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathAndQuery}`, {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+      });
+      if (!res.ok) throw new Error(`Supabase ${res.status}`);
+      return res.json();
+    }
+
+    // Mesma chave usada em scripts/build_positions.py: FNV-1a 64 bits (com sinal) de
+    // "peças lado roque" (os três primeiros campos do FEN).
+    const FNV_OFFSET = 0xcbf29ce484222325n;
+    const FNV_PRIME = 0x100000001b3n;
+    const U64_MASK = (1n << 64n) - 1n;
+    function gmPositionKey(fen) {
+      const s = fen.split(' ').slice(0, 3).join(' ');
+      let h = FNV_OFFSET;
+      for (let i = 0; i < s.length; i++) {
+        h = ((h ^ BigInt(s.charCodeAt(i))) * FNV_PRIME) & U64_MASK;
+      }
+      return BigInt.asIntN(64, h).toString();
+    }
+
+    const normSan = (san) => (san || '').replace(/[+#!?]/g, '');
+    const resultIndex = (r) => (r === '1-0' ? 0 : r === '1/2-1/2' ? 1 : r === '0-1' ? 2 : -1);
+
+    let gmExplorerToken = 0;
+
+    async function loadGmExplorerForStudio() {
+      const token = ++gmExplorerToken;
+      const exp = { status: 'loading', byPly: [], games: {}, leftBookAtPly: null };
+      studioState.gmExplorer = exp;
+      renderGmExplorerPanel();
+
+      try {
+        const lastPly = Math.min(GM_EXPLORER_MAX_PLY - 1, studioState.plies.length);
+        const keys = [];
+        for (let i = 0; i <= lastPly; i++) keys.push(gmPositionKey(studioState.fens[i]));
+        const rows = await supabaseGet(
+          `gm_position_moves?select=pos_key::text,move_san,white_wins,draws,black_wins,game_id&pos_key=in.(${[...new Set(keys)].join(',')})`
+        );
+        if (token !== gmExplorerToken) return;
+
+        const byKey = {};
+        rows.forEach(r => (byKey[r.pos_key] = byKey[r.pos_key] || []).push(r));
+
+        let follow = null; // { gameId, fromPly } quando a partida segue uma única partida de GM
+        const followIds = [];
+        for (let i = 0; i <= lastPly; i++) {
+          const list = byKey[keys[i]];
+          if (!list) { exp.byPly[i] = null; continue; }
+          const moves = list.map(r => ({
+            san: r.move_san,
+            w: r.white_wins, d: r.draws, b: r.black_wins,
+            games: r.white_wins + r.draws + r.black_wins,
+            gameId: r.game_id
+          })).sort((a, b) => b.games - a.games);
+          const total = moves.reduce((a, m) => a + m.games, 0);
+          exp.byPly[i] = { total, moves };
+          // Lance jogado aqui pela partida foi jogado por um único GM: daí em diante
+          // a partida pode estar seguindo essa partida de GM (posições únicas não são
+          // guardadas na base, então reproduzimos a partida do GM no navegador).
+          const played = studioState.plies[i];
+          const m = played && moves.find(x => normSan(x.san) === normSan(played.san));
+          if (m && m.games === 1 && !follow) { follow = { gameId: m.gameId, fromPly: i + 1 }; followIds.push(m.gameId); }
+        }
+
+        // Metadados das partidas de exemplo (5 lances mais jogados por posição)
+        const ids = new Set(followIds);
+        exp.byPly.forEach(p => p && p.moves.slice(0, 5).forEach(m => ids.add(m.gameId)));
+        if (ids.size) {
+          const meta = await supabaseGet(
+            `games_view?select=id,white,black,white_elo,black_elo,year,event,result&id=in.(${[...ids].join(',')})`
+          );
+          meta.forEach(g => (exp.games[g.id] = g));
+        }
+
+        if (follow) {
+          const [g] = await supabaseGet(`games?select=id,result,moves&id=eq.${follow.gameId}`);
+          if (g) {
+            const gmMoves = g.moves.split(/\s+/);
+            const ri = resultIndex(g.result);
+            for (let j = follow.fromPly; j <= studioState.plies.length && j < gmMoves.length; j++) {
+              // posição j foi alcançada na partida do GM se todos os lances até aqui coincidem
+              if (normSan(gmMoves[j - 1]) !== normSan(studioState.plies[j - 1].san)) break;
+              const c = [0, 0, 0]; if (ri >= 0) c[ri] = 1;
+              exp.byPly[j] = {
+                total: 1, followGame: true,
+                moves: [{ san: gmMoves[j], w: c[0], d: c[1], b: c[2], games: 1, gameId: g.id }]
+              };
+            }
+          }
+        }
+
+        // Primeiro ponto em que a partida deixou de existir na base
+        for (let i = 1; i <= studioState.plies.length && i < exp.byPly.length; i++) {
+          if (exp.byPly[i] === null && exp.byPly[i - 1]) { exp.leftBookAtPly = i; break; }
+        }
+        exp.status = 'ready';
+      } catch (err) {
+        console.warn('Base de GMs indisponível:', err);
+        if (token !== gmExplorerToken) return;
+        exp.status = 'error';
+      }
+      if (token === gmExplorerToken) renderGmExplorerPanel();
+    }
+
+    function formatGmGameLabel(g) {
+      if (!g) return '';
+      const elo = (e) => (e ? ` (${e})` : '');
+      return `${escapeHtml(g.white)}${elo(g.white_elo)} vs ${escapeHtml(g.black)}${elo(g.black_elo)} • ${escapeHtml(g.result)}${g.event ? ` • ${escapeHtml(g.event)}` : ''}${g.year && !String(g.event || '').includes(String(g.year)) ? ` ${g.year}` : ''}`;
+    }
+
+    function plyLabel(ply) {
+      return `${Math.ceil(ply / 2)}${ply % 2 === 0 ? '...' : '.'}`;
+    }
+
+    function renderGmExplorerPanel() {
+      const body = document.getElementById('studio-gm-explorer-body');
+      const badge = document.getElementById('studio-gm-explorer-badge');
+      if (!body || !badge) return;
+      const exp = studioState.gmExplorer;
+      const ply = studioState.currentPly;
+      const setBadge = (text, cls) => {
+        badge.textContent = text;
+        badge.className = `rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${cls}`;
+      };
+      const neutral = 'border-slate-700 bg-slate-800 text-slate-300';
+
+      if (!exp || exp.status === 'loading') {
+        setBadge('Buscando...', neutral);
+        body.innerHTML = '<p class="text-slate-400">Procurando esta posição nas partidas de Grandes Mestres...</p>';
+        return;
+      }
+      if (exp.status === 'error') {
+        setBadge('Indisponível', neutral);
+        body.innerHTML = '<p class="text-slate-400">Não foi possível consultar a base de GMs agora. Verifique a conexão e reabra a partida.</p>';
+        return;
+      }
+
+      const left = exp.leftBookAtPly && ply >= exp.leftBookAtPly
+        ? `<p class="mt-2 text-[11px] text-slate-400">A partida saiu da base de GMs no lance <strong class="text-amber-300">${plyLabel(exp.leftBookAtPly)} ${escapeHtml(studioState.plies[exp.leftBookAtPly - 1].san)}</strong>.</p>`
+        : '';
+      const info = exp.byPly[ply];
+
+      if (info === undefined) {
+        setBadge('Fora da busca', neutral);
+        body.innerHTML = `<p class="text-slate-400">A busca na base de GMs cobre os 20 primeiros lances da partida.</p>${left}`;
+        return;
+      }
+      if (info === null) {
+        setBadge('Posição inédita', 'border-sky-500/30 bg-sky-500/10 text-sky-300');
+        body.innerHTML = `<p>Nenhuma partida de Grande Mestre da base chegou a esta posição.</p>${left}`;
+        return;
+      }
+
+      const playedNext = studioState.plies[ply];
+      setBadge(`${info.total.toLocaleString('pt-BR')} ${info.total === 1 ? 'partida' : 'partidas'}`, 'border-amber-500/40 bg-amber-500/15 text-amber-300');
+
+      const rowsHtml = info.moves.slice(0, 6).map(m => {
+        const pct = (x) => (m.games ? Math.round((x / m.games) * 100) : 0);
+        const isPlayed = playedNext && normSan(playedNext.san) === normSan(m.san);
+        const g = exp.games[m.gameId];
+        return `
+          <div class="rounded-lg ${isPlayed ? 'bg-emerald-950/40 ring-1 ring-emerald-500/40' : 'bg-slate-950/60'} px-2 py-1.5">
+            <div class="flex items-center gap-2">
+              <span class="w-14 font-mono font-bold ${isPlayed ? 'text-emerald-300' : 'text-white'}">${escapeHtml(m.san)}</span>
+              <span class="w-16 text-right text-slate-400">${m.games.toLocaleString('pt-BR')}</span>
+              <div class="flex h-2.5 flex-1 overflow-hidden rounded" title="Brancas ${pct(m.w)}% • Empates ${pct(m.d)}% • Negras ${pct(m.b)}%">
+                <div class="bg-slate-100" style="width:${pct(m.w)}%"></div>
+                <div class="bg-slate-500" style="width:${pct(m.d)}%"></div>
+                <div class="bg-slate-950 border border-slate-700" style="width:${pct(m.b)}%"></div>
+              </div>
+              <span class="w-24 text-right text-[10px] text-slate-500">${pct(m.w)}/${pct(m.d)}/${pct(m.b)}%</span>
+            </div>
+            ${g ? `<div class="mt-1 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+              <span class="truncate">Ex.: ${formatGmGameLabel(g)}</span>
+              <button onclick="openSupabaseGmGame(${g.id})" class="shrink-0 rounded border border-amber-500/40 px-1.5 py-0.5 font-bold text-amber-300 hover:bg-amber-400 hover:text-slate-950">Abrir</button>
+            </div>` : ''}
+          </div>`;
+      }).join('');
+
+      const intro = info.followGame
+        ? '<p class="mb-2">Só <strong class="text-amber-300">1 partida de GM</strong> chegou a esta posição (a partida seguiu exatamente esse jogo).</p>'
+        : `<p class="mb-2">Posição jogada em <strong class="text-amber-300">${info.total.toLocaleString('pt-BR')}</strong> ${info.total === 1 ? 'partida' : 'partidas'} de Grandes Mestres. Lances jogados a partir daqui (Brancas/Empates/Negras):</p>`;
+      body.innerHTML = `${intro}<div class="space-y-1">${rowsHtml}</div>${left}`;
+    }
+
+    async function openSupabaseGmGame(gameId) {
+      try {
+        const [g] = await supabaseGet(
+          `games_view?select=id,white,black,white_elo,black_elo,date_raw,event,site,result,eco,opening,variation,moves&id=eq.${gameId}`
+        );
+        if (!g) throw new Error('não encontrada');
+        const tag = (k, v) => (v ? `[${k} "${String(v).replace(/"/g, "'")}"]\n` : '');
+        const pgn = tag('Event', g.event) + tag('Site', g.site) + tag('Date', g.date_raw) +
+          tag('White', g.white) + tag('Black', g.black) + tag('Result', g.result) +
+          tag('WhiteElo', g.white_elo) + tag('BlackElo', g.black_elo) + tag('ECO', g.eco) +
+          tag('Opening', g.opening) + tag('Variation', g.variation) + '\n' +
+          g.moves.split(/\s+/).map((san, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${san}` : san)).join(' ') + ` ${g.result}`;
+        const parsed = parseSinglePGN(pgn);
+        if (!parsed.plies.length) throw new Error('lances inválidos');
+        launchStudioWithGameObject(parsed, 'white');
+        showToast(`Partida aberta: ${g.white} vs ${g.black}`);
+      } catch (err) {
+        showToast('Não foi possível abrir a partida da base de GMs.', true);
+      }
+    }
+
     async function openGameStudio(gameIndex) {
       if (!currentReportData || !currentReportData.analyzedGamesList[gameIndex]) return;
       const game = currentReportData.analyzedGamesList[gameIndex];
@@ -2813,6 +3040,7 @@
       renderStudioMovesList();
       renderEvalGraph();
       goToPly(0);
+      loadGmExplorerForStudio();
 
       // Inicializa Stockfish em background e atualiza selo
       const ok = await sfEngine.init();
@@ -3135,6 +3363,7 @@
       });
 
       renderEvalGraph();
+      renderGmExplorerPanel();
     }
 
     function classifyMoveLoss(cpLoss) {

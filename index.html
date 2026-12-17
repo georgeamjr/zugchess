@@ -762,6 +762,17 @@
             </div>
           </div>
 
+          <!-- Posição na Base de GMs (Supabase) -->
+          <div id="studio-gm-explorer-card" class="rounded-2xl border border-amber-500/40 bg-slate-900/90 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Esta Posição na Base de GMs</span>
+              <span id="studio-gm-explorer-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">—</span>
+            </div>
+            <div id="studio-gm-explorer-body" class="mt-2 text-xs leading-relaxed text-slate-200">
+              <p class="text-slate-400">Carregando partidas de Grandes Mestres...</p>
+            </div>
+          </div>
+
           <!-- Diagnóstico da Posição Atual & Sugestão Stockfish -->
           <div id="studio-current-move-card" class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -774,17 +785,6 @@
             <div id="studio-pv-box" class="mt-2.5 hidden rounded-xl border border-emerald-500/25 bg-emerald-950/25 px-3 py-2 text-xs">
               <span class="font-bold text-emerald-400">Melhor continuação (PV): </span>
               <span id="studio-pv-line" class="font-mono text-slate-200"></span>
-            </div>
-          </div>
-
-          <!-- Posição na Base de GMs (Supabase) -->
-          <div id="studio-gm-explorer-card" class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Esta Posição na Base de GMs</span>
-              <span id="studio-gm-explorer-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">—</span>
-            </div>
-            <div id="studio-gm-explorer-body" class="mt-2 text-xs leading-relaxed text-slate-200">
-              <p class="text-slate-400">Carregando partidas de Grandes Mestres...</p>
             </div>
           </div>
 
@@ -2859,6 +2859,7 @@
         console.warn('Base de GMs indisponível:', err);
         if (token !== gmExplorerToken) return;
         exp.status = 'error';
+        exp.error = err && err.message ? err.message : String(err);
       }
       if (token === gmExplorerToken) renderGmExplorerPanel();
     }
@@ -2886,13 +2887,13 @@
       const neutral = 'border-slate-700 bg-slate-800 text-slate-300';
 
       if (!exp || exp.status === 'loading') {
-        setBadge('Buscando...', neutral);
-        body.innerHTML = '<p class="text-slate-400">Procurando esta posição nas partidas de Grandes Mestres...</p>';
+        setBadge('Carregando...', neutral);
+        body.innerHTML = '<p class="text-slate-400">Carregando: procurando esta posição nas 436 mil partidas de Grandes Mestres...</p>';
         return;
       }
       if (exp.status === 'error') {
-        setBadge('Indisponível', neutral);
-        body.innerHTML = '<p class="text-slate-400">Não foi possível consultar a base de GMs agora. Verifique a conexão e reabra a partida.</p>';
+        setBadge('Erro', 'border-rose-500/50 bg-rose-500/20 text-rose-300');
+        body.innerHTML = `<p class="text-rose-300">Erro ao consultar a base de GMs${exp.error ? ` (${escapeHtml(exp.error)})` : ''}. Verifique a conexão e reabra a partida.</p>`;
         return;
       }
 
@@ -2902,13 +2903,13 @@
       const info = exp.byPly[ply];
 
       if (info === undefined) {
-        setBadge('Fora da busca', neutral);
-        body.innerHTML = `<p class="text-slate-400">A busca na base de GMs cobre os 20 primeiros lances da partida.</p>${left}`;
+        setBadge('Fora do alcance', neutral);
+        body.innerHTML = `<p class="text-slate-400">Fora do alcance: a busca na base de GMs cobre só os 20 primeiros lances da partida.</p>${left}`;
         return;
       }
       if (info === null) {
-        setBadge('Posição inédita', 'border-sky-500/30 bg-sky-500/10 text-sky-300');
-        body.innerHTML = `<p>Nenhuma partida de Grande Mestre da base chegou a esta posição.</p>${left}`;
+        setBadge('Nunca jogada', 'border-sky-500/30 bg-sky-500/10 text-sky-300');
+        body.innerHTML = `<p><strong class="text-sky-300">Posição nunca jogada em partidas de GMs.</strong> A consulta funcionou, mas nenhuma das 436 mil partidas da base chegou a esta posição.</p>${left}`;
         return;
       }
 

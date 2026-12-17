@@ -19,7 +19,12 @@ Exemplos:
   # só contar o que entraria, sem gravar nada
   python scripts/import_pgn.py twic --from 1660 --to 1675 --dry-run
 
-  # gravar no banco (connection string do Supabase: Project Settings > Database)
+  # gravar pela API do Supabase (função import_games; chave secreta/service_role)
+  export SUPABASE_URL='https://<ref>.supabase.co'
+  export SUPABASE_SERVICE_KEY='<chave secreta>'   # opcional se um proxy já injeta o header apikey
+  python scripts/import_pgn.py twic --from 1624 --to 1675 --rest
+
+  # ou gravar direto no Postgres (connection string do Supabase: Project Settings > Database)
   export DATABASE_URL='postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:5432/postgres'
   python scripts/import_pgn.py twic --from 1500 --to 1675
   python scripts/import_pgn.py pgnmentor --players Carlsen Kasparov Fischer
@@ -376,6 +381,37 @@ def write_rows_db(conn, rows):
     return after - before
 
 
+def write_rows_rest(base_url, rows, batch=2000):
+    """Envia lotes para POST /rest/v1/rpc/import_games (merge feito no banco)."""
+    import json
+    import time
+    key = os.environ.get("SUPABASE_SERVICE_KEY")
+    headers = {"Content-Type": "application/json", **UA}
+    if key:
+        headers["apikey"] = key
+        if key.count(".") == 2:  # chave legada em JWT também precisa do Bearer
+            headers["Authorization"] = f"Bearer {key}"
+    url = base_url.rstrip("/") + "/rest/v1/rpc/import_games"
+    inserted = 0
+    for i in range(0, len(rows), batch):
+        chunk = rows[i:i + batch]
+        payload = json.dumps({"p_rows": chunk}, default=str)
+        for attempt in range(5):
+            try:
+                r = requests.post(url, data=payload, headers=headers, timeout=300)
+            except requests.RequestException:
+                r = None
+            if r is not None and r.ok:
+                inserted += int(r.json() or 0)
+                break
+            if r is not None and r.status_code < 500 and r.status_code != 429:
+                raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+            time.sleep(2 ** attempt)
+        else:
+            raise RuntimeError("falhou após 5 tentativas")
+    return inserted
+
+
 def write_rows_csv(out_dir, ref, rows):
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, os.path.basename(ref).split(".")[0] + ".csv")
@@ -400,6 +436,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="só valida e conta, não grava")
     ap.add_argument("--csv-dir", help="grava CSVs (formato da games_staging) em vez do banco")
     ap.add_argument("--db", default=os.environ.get("DATABASE_URL"), help="connection string Postgres")
+    ap.add_argument("--rest", action="store_true", help="grava pela API do Supabase (SUPABASE_URL)")
     a = ap.parse_args()
 
     if a.source == "twic":
@@ -415,7 +452,9 @@ def main():
         tasks = [("file", p, "file", a.min_elo, False) for p in (a.paths or [])]
 
     conn = None
-    if not a.dry_run and not a.csv_dir:
+    if a.rest and not os.environ.get("SUPABASE_URL"):
+        ap.error("--rest precisa de SUPABASE_URL")
+    if not a.dry_run and not a.csv_dir and not a.rest:
         if not a.db:
             ap.error("defina DATABASE_URL (ou use --dry-run / --csv-dir)")
         import psycopg
@@ -434,13 +473,17 @@ def main():
                 n = write_rows_db(conn, rows)
                 inserted += n
                 msg += f", {n} novas no banco"
+            elif a.rest and not a.dry_run and rows:
+                n = write_rows_rest(os.environ["SUPABASE_URL"], rows)
+                inserted += n
+                msg += f", {n} novas no banco"
             elif a.csv_dir and rows:
                 msg += f" -> {write_rows_csv(a.csv_dir, ref, rows)}"
             print(msg, flush=True)
 
     print(f"\nTOTAL: {total.total} lidas, {total.kept} válidas, {total.illegal} com lance ilegal/erro, "
           f"{total.variant} variantes, {total.low_elo} abaixo do Elo mínimo"
-          + (f", {inserted} inseridas" if conn is not None else ""))
+          + (f", {inserted} inseridas" if (conn is not None or a.rest) else ""))
     if conn is not None:
         conn.close()
 

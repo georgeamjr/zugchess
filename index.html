@@ -76,59 +76,36 @@
 
   <!-- Cabeçalho -->
   <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30 no-print">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-3">
-        <!-- Ícone SVG Cavalo/Tabuleiro -->
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-slate-950 shadow-lg shadow-emerald-500/20">
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-slate-950 shadow-lg shadow-emerald-500/20">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19 22H5v-2h14v2M17.16 8.26A4.96 4.96 0 0 0 14 7c-.88 0-1.7.23-2.42.63L9.5 5.5 8 7l1.39 1.39C7.92 9.4 7 11.09 7 13c0 2.04 1.23 3.79 3 4.58V19h7v-2.09c1.77-.81 3-2.59 3-4.66 0-1.6-.73-3.03-1.84-3.99M13.5 11a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
           </svg>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-extrabold tracking-tight text-white sm:text-xl">ZugChess</h1>
-            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">v0.3 • STOCKFISH & GM DB</span>
-          </div>
-          <p class="text-xs text-slate-400">Auditoria de perfil, Estúdio Stockfish e Base de Partidas de Grandes Mestres</p>
+        <div class="leading-tight">
+          <h1 class="text-lg font-extrabold tracking-tight text-white">ZugChess</h1>
+          <p class="hidden text-[11px] text-slate-500 sm:block">Analise suas partidas com Stockfish e compare com Grandes Mestres</p>
         </div>
       </div>
 
-      <!-- Navegação Principal entre Perfil do Jogador e Base de GMs -->
-      <nav class="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1">
-        <button id="nav-tab-player" onclick="switchMainView('player')" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition">
-          Meu Perfil & Relatório
-        </button>
-        <button id="nav-tab-gm" onclick="switchMainView('gm')" class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white">
-          <span>👑 Base de Grandes Mestres</span>
-          <span id="gm-db-count-badge" class="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">12</span>
-        </button>
-      </nav>
-
-      <div id="export-actions" class="hidden flex-wrap items-center gap-2">
-        <button onclick="copyMarkdownReport()" class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:bg-slate-800 hover:text-white active:scale-[0.99]">
+      <!-- Exportar relatório (aparece depois da análise) -->
+      <details id="export-actions" class="relative hidden">
+        <summary class="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-white">
           <svg class="h-4 w-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          Copiar Markdown
-        </button>
-        <button onclick="downloadMarkdownReport()" class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:bg-slate-800 hover:text-white active:scale-[0.99]">
-          <svg class="h-4 w-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          Baixar .MD
-        </button>
-        <button onclick="window.print()" class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.99]">
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <polyline points="6 9 6 2 18 2 18 9"></polyline>
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-            <rect x="6" y="14" width="12" height="8"></rect>
-          </svg>
-          Salvar PDF
-        </button>
-      </div>
+          Exportar relatório
+          <svg class="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </summary>
+        <div class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl">
+          <button onclick="this.closest('details').open=false; copyMarkdownReport()" class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">Copiar como Markdown</button>
+          <button onclick="this.closest('details').open=false; downloadMarkdownReport()" class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">Baixar arquivo .md</button>
+          <button onclick="this.closest('details').open=false; window.print()" class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">Salvar como PDF</button>
+        </div>
+      </details>
     </div>
   </header>
 
@@ -472,9 +449,6 @@
             <h3 class="mt-0.5 text-xl font-extrabold text-white print-text-dark">Partidas Modelo de Grandes Mestres nas Suas Aberturas</h3>
             <p class="mt-0.5 text-xs text-slate-400 print-muted">Estude como campeões mundiais e GMs conduzem as mesmas variantes ECO do seu repertório.</p>
           </div>
-          <button onclick="switchMainView('gm')" class="no-print rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25">
-            Explorar Base Completa de GMs →
-          </button>
         </div>
 
         <div id="gm-matched-list" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
@@ -483,92 +457,6 @@
     </div>
     </div> <!-- Fim #view-player -->
 
-    <!-- =======================================================================
-         VISÃO 2: BASE DE DADOS DE PARTIDAS DE GRANDES MESTRES (GM DB)
-         ======================================================================= -->
-    <div id="view-gm" class="hidden space-y-6">
-      <section class="rounded-2xl border border-amber-500/30 bg-slate-900/90 p-6 shadow-xl backdrop-blur">
-        <div class="flex flex-col justify-between gap-4 border-b border-slate-800 pb-5 lg:flex-row lg:items-center">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Acervo Curado + Importador PGN
-              </span>
-            </div>
-            <h2 class="mt-2 text-2xl font-extrabold text-white">Base de Partidas de Grandes Mestres</h2>
-            <p class="mt-1 text-xs text-slate-400 sm:text-sm">
-              Pesquise partidas imortais e modernas por Grande Mestre, abertura ou código ECO, e abra qualquer partida no <strong class="text-emerald-400">Estúdio Stockfish</strong>.
-            </p>
-          </div>
-
-          <!-- Upload de PGN externo de GMs -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-              Importar Arquivo .PGN
-              <input id="gm-pgn-upload" type="file" accept=".pgn,.txt" class="hidden" onchange="handleGmPgnUpload(event)" />
-            </label>
-          </div>
-        </div>
-
-        <!-- Filtros da Base de GMs -->
-        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Grande Mestre</label>
-            <select id="gm-filter-player" onchange="renderGmDatabaseTable()" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-200 focus:border-amber-500 focus:outline-none">
-              <option value="all">Todos os Grandes Mestres</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Família ECO</label>
-            <select id="gm-filter-eco" onchange="renderGmDatabaseTable()" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-200 focus:border-amber-500 focus:outline-none">
-              <option value="all">Todas (A00 – E99)</option>
-              <option value="A">A — Aberturas de Flanco / Réti / Inglesa</option>
-              <option value="B">B — Siciliana / Caro-Kann / Pirc / Alekhine</option>
-              <option value="C">C — Francesa / Italiana / Ruy Lopez / Escocesa</option>
-              <option value="D">D — Gambito da Dama / Grunfeld / Colle</option>
-              <option value="E">E — Índia do Rei / Nimzo-Índia / Catalã</option>
-            </select>
-          </div>
-
-          <div class="sm:col-span-2">
-            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Buscar por Abertura, Evento ou Tema</label>
-            <input
-              id="gm-filter-search"
-              type="text"
-              oninput="renderGmDatabaseTable()"
-              placeholder="Ex: Siciliana Dragão, Francesa, Kasparov, Sacrifício, Carlsen..."
-              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs font-medium text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div id="gm-db-summary-bar" class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400"></div>
-
-        <!-- Tabela de Partidas dos Grandes Mestres -->
-        <div class="mt-4 overflow-x-auto">
-          <table class="w-full min-w-[740px] text-left text-xs">
-            <thead>
-              <tr class="border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th class="pb-3 pr-3">Ano / Evento</th>
-                <th class="pb-3 px-3">Brancas (GM)</th>
-                <th class="pb-3 px-3">Negras (GM)</th>
-                <th class="pb-3 px-3">Abertura (ECO)</th>
-                <th class="pb-3 px-3">Tema Estratégico</th>
-                <th class="pb-3 px-3">Placar</th>
-                <th class="pb-3 pl-3 text-right">Estúdio</th>
-              </tr>
-            </thead>
-            <tbody id="gm-db-table-body" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </section>
-    </div> <!-- Fim #view-gm -->
   </main>
 
   <!-- =========================================================================
@@ -578,40 +466,56 @@
     <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
 
       <!-- Barra Superior do Estúdio -->
-      <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3.5 shadow-xl">
-        <div class="flex items-center gap-3">
-          <button onclick="closeGameStudio()" class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-emerald-500/50 hover:text-white">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            Voltar ao Relatório
-          </button>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="studio-engine-badge" class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
-                Stockfish 10 WASM
-              </span>
-              <span id="studio-opening-badge" class="text-xs font-semibold text-slate-400"></span>
-            </div>
-            <h2 id="studio-match-title" class="mt-0.5 text-sm font-extrabold text-white sm:text-base">Partida</h2>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-slate-800 bg-slate-900/90 px-3 py-2.5 shadow-xl">
+        <button id="studio-close-btn" onclick="closeGameStudio()" title="Voltar ao relatório (Esc)" class="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-white">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Relatório
+        </button>
+
+        <div class="hidden h-8 w-px bg-slate-800 sm:block"></div>
+
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h2 id="studio-match-title" class="truncate text-base font-extrabold text-white">Partida</h2>
+            <span id="studio-result-chip" class="shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-300"></span>
+          </div>
+          <div class="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
+            <span id="studio-opening-badge" class="truncate"></span>
+            <span class="text-slate-700">•</span>
+            <span id="studio-engine-badge" class="inline-flex shrink-0 items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>Stockfish carregando...</span>
           </div>
         </div>
 
         <!-- Controles da Engine -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <select id="studio-depth-select" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none">
-            <option value="10">Rápida (Depth 10)</option>
-            <option value="13" selected>Equilibrada (Depth 13)</option>
-            <option value="16">Profunda (Depth 16)</option>
-          </select>
-          <button id="studio-run-audit-btn" onclick="runFullGameStockfishAudit()" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        <div class="flex items-center gap-2">
+          <input type="hidden" id="studio-depth-select" value="13" />
+          <div id="studio-depth-seg" class="flex rounded-xl border border-slate-800 bg-slate-950 p-0.5" title="Profundidade da análise do Stockfish">
+            <button data-depth="10" onclick="setStudioDepth(10)" class="studio-depth-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 transition hover:text-white">Rápida</button>
+            <button data-depth="13" onclick="setStudioDepth(13)" class="studio-depth-btn rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-white transition">Equilibrada</button>
+            <button data-depth="16" onclick="setStudioDepth(16)" class="studio-depth-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 transition hover:text-white">Profunda</button>
+          </div>
+          <button id="studio-run-audit-btn" onclick="runFullGameStockfishAudit()" class="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+            <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
             </svg>
-            Executar Auditoria Completa da Partida
+            Analisar partida
           </button>
         </div>
+      </div>
+
+      <!-- Aviso: partida de GM aberta a partir da análise do usuário -->
+      <div id="studio-return-banner" class="mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5">
+        <p class="text-xs text-amber-100">
+          <span class="font-bold text-amber-300">Partida de Grande Mestre.</span>
+          <span id="studio-return-text">Sua análise continua guardada.</span>
+        </p>
+        <button onclick="returnToPreviousStudioGame()" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Voltar à minha partida
+        </button>
       </div>
 
       <!-- Barra de Progresso da Auditoria Stockfish -->
@@ -717,7 +621,7 @@
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
               <div class="flex items-center gap-4">
                 <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Melhor lance Stockfish</span>
-                <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Erro / Capivara jogada</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Erro / Capivarada jogada</span>
               </div>
               <span class="text-slate-500">Use ← e → no teclado</span>
             </div>
@@ -728,26 +632,31 @@
         <div class="lg:col-span-6 space-y-4">
 
           <!-- Card de Precisão & ACPL -->
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5">
+          <div id="studio-metrics" class="grid grid-cols-2 gap-3 sm:grid-cols-6">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-3">
               <p class="text-[11px] font-semibold uppercase text-slate-400">Sua Precisão</p>
               <p id="studio-user-accuracy" class="mt-1 text-2xl font-extrabold text-emerald-400">—</p>
               <p id="studio-user-acpl" class="text-[11px] text-slate-500">ACPL: —</p>
             </div>
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-3">
               <p class="text-[11px] font-semibold uppercase text-slate-400">Precisão Rival</p>
               <p id="studio-opp-accuracy" class="mt-1 text-2xl font-extrabold text-slate-200">—</p>
               <p id="studio-opp-acpl" class="text-[11px] text-slate-500">ACPL: —</p>
             </div>
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5">
+            <div class="rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-3.5 sm:col-span-2">
+              <p class="text-[11px] font-semibold uppercase text-cyan-300">Lances Brilhantes (!!)</p>
+              <p id="studio-brilliant-count" class="mt-1 text-2xl font-extrabold text-cyan-300">0</p>
+              <p id="studio-best-count" class="text-[11px] text-slate-500">0 melhores lances</p>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-2">
               <p class="text-[11px] font-semibold uppercase text-slate-400">Seus Erros (?)</p>
               <p id="studio-mistakes-count" class="mt-1 text-2xl font-extrabold text-amber-400">0</p>
               <p id="studio-inaccuracies-count" class="text-[11px] text-slate-500">0 imprecisões (?!)</p>
             </div>
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5">
-              <p class="text-[11px] font-semibold uppercase text-slate-400">Capivaras (??)</p>
+            <div class="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-2">
+              <p class="text-[11px] font-semibold uppercase text-slate-400">Capivaradas (??)</p>
               <p id="studio-blunders-count" class="mt-1 text-2xl font-extrabold text-rose-400">0</p>
-              <p id="studio-best-count" class="text-[11px] text-slate-500">0 melhores lances</p>
+              <p id="studio-opp-blunders-count" class="text-[11px] text-slate-500">Rival: 0</p>
             </div>
           </div>
 
@@ -780,7 +689,7 @@
               <span id="studio-move-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">Início</span>
             </div>
             <p id="studio-move-feedback" class="mt-2 text-xs leading-relaxed text-slate-200">
-              Navegue pelos lances ou clique em <strong>Executar Auditoria Completa da Partida</strong> para receber sugestões do Stockfish.
+              Navegue pelos lances ou clique em <strong>Analisar partida</strong> para receber sugestões do Stockfish.
             </p>
             <div id="studio-pv-box" class="mt-2.5 hidden rounded-xl border border-emerald-500/25 bg-emerald-950/25 px-3 py-2 text-xs">
               <span class="font-bold text-emerald-400">Melhor continuação (PV): </span>
@@ -1040,155 +949,6 @@
         };
       });
 
-      populateGmPlayerDropdown();
-      updateGmCountBadge();
-      renderGmDatabaseTable();
-    }
-
-    function updateGmCountBadge() {
-      const badge = document.getElementById('gm-db-count-badge');
-      if (badge) badge.textContent = gmDatabaseGames.length;
-    }
-
-    function populateGmPlayerDropdown() {
-      const select = document.getElementById('gm-filter-player');
-      if (!select) return;
-      const names = new Set();
-      gmDatabaseGames.forEach(g => {
-        if (g.headers.White) names.add(g.headers.White);
-        if (g.headers.Black) names.add(g.headers.Black);
-      });
-      const sorted = Array.from(names).sort();
-      select.innerHTML = `<option value="all">Todos os Grandes Mestres (${sorted.length})</option>` +
-        sorted.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-    }
-
-    function switchMainView(viewName) {
-      const playerView = document.getElementById('view-player');
-      const gmView = document.getElementById('view-gm');
-      const tabPlayer = document.getElementById('nav-tab-player');
-      const tabGm = document.getElementById('nav-tab-gm');
-
-      if (viewName === 'gm') {
-        playerView.classList.add('hidden');
-        gmView.classList.remove('hidden');
-        tabGm.className = 'inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition';
-        tabPlayer.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white';
-      } else {
-        gmView.classList.add('hidden');
-        playerView.classList.remove('hidden');
-        tabPlayer.className = 'rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition';
-        tabGm.className = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white';
-      }
-    }
-
-    function renderGmDatabaseTable() {
-      const playerFilter = document.getElementById('gm-filter-player').value;
-      const ecoFilter = document.getElementById('gm-filter-eco').value;
-      const searchQuery = document.getElementById('gm-filter-search').value.trim().toLowerCase();
-
-      const filtered = gmDatabaseGames.filter((g, idx) => {
-        g._dbIndex = idx;
-        if (playerFilter !== 'all' && g.headers.White !== playerFilter && g.headers.Black !== playerFilter) return false;
-        if (ecoFilter !== 'all' && !(g.eco || '').toUpperCase().startsWith(ecoFilter)) return false;
-        if (searchQuery) {
-          const haystack = `${g.headers.White} ${g.headers.Black} ${g.eco} ${g.openingName} ${g.theme} ${g.event}`.toLowerCase();
-          if (!haystack.includes(searchQuery)) return false;
-        }
-        return true;
-      });
-
-      document.getElementById('gm-db-summary-bar').innerHTML = `
-        <span>Exibindo <strong class="text-white">${filtered.length}</strong> de <strong class="text-amber-300">${gmDatabaseGames.length}</strong> partidas magistrais</span>
-        <span class="text-[11px] text-slate-500">Dica: Você pode importar arquivos .PGN de coleções de GMs acima</span>
-      `;
-
-      const tbody = document.getElementById('gm-db-table-body');
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-500">Nenhuma partida de Grande Mestre encontrada com esses filtros.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(g => {
-        const h = g.headers;
-        return `
-          <tr class="transition hover:bg-slate-800/40">
-            <td class="py-3 pr-3">
-              <div class="font-mono text-[11px] font-bold text-amber-300">${escapeHtml(g.year)}</div>
-              <div class="max-w-[140px] truncate text-[11px] text-slate-400" title="${escapeHtml(g.event)}">${escapeHtml(g.event)}</div>
-            </td>
-            <td class="py-3 px-3">
-              <span class="font-bold text-slate-100">${escapeHtml(h.White || 'Brancas')}</span>
-              ${h.WhiteElo ? `<span class="ml-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">${h.WhiteElo}</span>` : ''}
-            </td>
-            <td class="py-3 px-3">
-              <span class="font-bold text-slate-200">${escapeHtml(h.Black || 'Negras')}</span>
-              ${h.BlackElo ? `<span class="ml-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">${h.BlackElo}</span>` : ''}
-            </td>
-            <td class="py-3 px-3 max-w-[220px]">
-              <div class="flex items-center gap-1.5 truncate">
-                <span class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">${escapeHtml(g.eco)}</span>
-                <span class="truncate text-slate-300" title="${escapeHtml(g.openingName)}">${escapeHtml(g.openingName)}</span>
-              </div>
-            </td>
-            <td class="py-3 px-3 text-slate-400">${escapeHtml(g.theme)}</td>
-            <td class="py-3 px-3 font-mono font-bold text-emerald-400">${escapeHtml(h.Result || '*')}</td>
-            <td class="py-3 pl-3 text-right">
-              <button onclick="openGmGameInStudio(${g._dbIndex})" class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-400 hover:text-slate-950">
-                Estudar Partida
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function handleGmPgnUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = String(e.target.result || '');
-        const rawList = splitMultiPGN(text);
-        if (!rawList.length) {
-          showToast('Nenhuma partida válida encontrada no arquivo PGN.', true);
-          return;
-        }
-
-        let added = 0;
-        rawList.slice(0, 150).forEach((pgn, idx) => {
-          const parsed = parseSinglePGN(pgn);
-          if (!parsed.plies.length) return;
-          const h = parsed.headers;
-          gmDatabaseGames.unshift({
-            ...parsed,
-            gmId: `gm-upload-${Date.now()}-${idx}`,
-            theme: `Importado (${file.name})`,
-            year: (h.Date || '').slice(0, 4) || '—',
-            event: h.Event || file.name,
-            _meta: {
-              index: gmDatabaseGames.length,
-              date: h.Date || '—',
-              userColor: 'white',
-              opponentName: h.Black || 'Negras',
-              userElo: h.WhiteElo || '',
-              oppElo: h.BlackElo || '',
-              outcome: h.Result === '1-0' ? 'win' : h.Result === '0-1' ? 'loss' : 'draw',
-              timeClass: 'classical',
-              termination: h.Result || '*'
-            }
-          });
-          added++;
-        });
-
-        populateGmPlayerDropdown();
-        updateGmCountBadge();
-        renderGmDatabaseTable();
-        showToast(`${added} partidas adicionadas à Base de Grandes Mestres!`);
-        event.target.value = '';
-      };
-      reader.readAsText(file);
     }
 
     function renderMatchedGmGames(whiteOpeningsList, blackOpeningsList) {
@@ -1967,7 +1727,7 @@
       document.getElementById('empty-state').classList.add('hidden');
       document.getElementById('report-container').classList.remove('hidden');
       document.getElementById('export-actions').classList.remove('hidden');
-      document.getElementById('export-actions').classList.add('flex');
+      document.getElementById('export-actions').classList.add('block');
 
       // Cabeçalho
       document.getElementById('report-source-badge').textContent = stats.sourceLabel;
@@ -2959,17 +2719,108 @@
           g.moves.split(/\s+/).map((san, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${san}` : san)).join(' ') + ` ${g.result}`;
         const parsed = parseSinglePGN(pgn);
         if (!parsed.plies.length) throw new Error('lances inválidos');
-        launchStudioWithGameObject(parsed, 'white');
+        const targetKey = studioState.fens.length ? gmPositionKey(studioState.fens[studioState.currentPly]) : null;
+        pushStudioSnapshot();
+        launchStudioWithGameObject(parsed, studioState.orientation);
+        // Abre a partida do GM já na posição que estava sendo analisada
+        const idx = targetKey ? studioState.fens.findIndex(f => gmPositionKey(f) === targetKey) : -1;
+        if (idx > 0) goToPly(idx);
         showToast(`Partida aberta: ${g.white} vs ${g.black}`);
       } catch (err) {
         showToast('Não foi possível abrir a partida da base de GMs.', true);
       }
     }
 
+    // Pilha de análises guardadas: ao abrir uma partida de GM a partir do Estúdio,
+    // a análise atual (lances auditados, métricas e posição) fica guardada aqui.
+    const studioReturnStack = [];
+
+    function pushStudioSnapshot() {
+      if (!studioState.game) return;
+      studioState.abortAudit = true;
+      sfEngine.stopSearch();
+      studioReturnStack.push({
+        game: studioState.game,
+        userColor: studioState.userColor,
+        orientation: studioState.orientation,
+        currentPly: studioState.currentPly,
+        fens: studioState.fens,
+        plies: studioState.plies,
+        initialEval: studioState.initialEval,
+        gmExplorer: studioState.gmExplorer,
+        metricsHtml: document.getElementById('studio-metrics').innerHTML,
+        diagnosisHtml: document.getElementById('studio-match-diagnosis').innerHTML
+      });
+    }
+
+    function updateStudioReturnBanner() {
+      const banner = document.getElementById('studio-return-banner');
+      const prev = studioReturnStack[studioReturnStack.length - 1];
+      if (!prev) {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+        return;
+      }
+      const h = prev.game.headers || {};
+      document.getElementById('studio-return-text').textContent =
+        `Sua análise de ${h.White || 'Brancas'} vs ${h.Black || 'Negras'} continua guardada.`;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    }
+
+    function returnToPreviousStudioGame() {
+      const snap = studioReturnStack.pop();
+      if (!snap) return;
+      studioState.abortAudit = true;
+      sfEngine.stopSearch();
+      gmExplorerToken++; // descarta consultas em andamento da partida do GM
+      Object.assign(studioState, {
+        game: snap.game,
+        userColor: snap.userColor,
+        orientation: snap.orientation,
+        fens: snap.fens,
+        plies: snap.plies,
+        initialEval: snap.initialEval,
+        gmExplorer: snap.gmExplorer
+      });
+      setStudioHeader(snap.game);
+      document.getElementById('studio-progress-wrap').classList.add('hidden');
+      document.getElementById('studio-metrics').innerHTML = snap.metricsHtml;
+      document.getElementById('studio-match-diagnosis').innerHTML = snap.diagnosisHtml;
+      updateStudioReturnBanner();
+      renderStudioMovesList();
+      goToPly(snap.currentPly);
+      if (!snap.gmExplorer || snap.gmExplorer.status !== 'ready') loadGmExplorerForStudio();
+    }
+
+    function setStudioHeader(game) {
+      const h = game.headers || {};
+      document.getElementById('studio-match-title').textContent = `${h.White || 'Brancas'} vs ${h.Black || 'Negras'}`;
+      document.getElementById('studio-result-chip').textContent = h.Result || '*';
+      document.getElementById('studio-opening-badge').textContent =
+        [game.eco && game.eco !== '—' ? game.eco : '', game.openingName].filter(Boolean).join(' · ');
+    }
+
+    function setStudioDepth(depth) {
+      document.getElementById('studio-depth-select').value = String(depth);
+      document.querySelectorAll('.studio-depth-btn').forEach(btn => {
+        const on = btn.getAttribute('data-depth') === String(depth);
+        btn.classList.toggle('bg-slate-800', on);
+        btn.classList.toggle('text-white', on);
+        btn.classList.toggle('text-slate-400', !on);
+      });
+    }
+
+    function setStudioEngineBadge(text, dotClass) {
+      document.getElementById('studio-engine-badge').innerHTML =
+        `<span class="h-1.5 w-1.5 rounded-full ${dotClass}"></span>${escapeHtml(text)}`;
+    }
+
     async function openGameStudio(gameIndex) {
       if (!currentReportData || !currentReportData.analyzedGamesList[gameIndex]) return;
       const game = currentReportData.analyzedGamesList[gameIndex];
       const meta = game._meta;
+      studioReturnStack.length = 0;
       launchStudioWithGameObject(game, meta.userColor);
     }
 
@@ -3020,9 +2871,8 @@
       studioState.initialEval = { evalWhiteCp: 20, mateWhiteIn: null, bestUci: 'e2e4', bestSan: 'e4', pvSan: 'e4 e5 Nf3' };
 
       // Atualiza cabeçalho do Estúdio
-      document.getElementById('studio-match-title').textContent =
-        `${game.headers.White || 'Brancas'} vs ${game.headers.Black || 'Negras'} (${game.headers.Result || '*'})`;
-      document.getElementById('studio-opening-badge').textContent = `[${game.eco}] ${game.openingName}`;
+      setStudioHeader(game);
+      updateStudioReturnBanner();
       document.getElementById('studio-progress-wrap').classList.add('hidden');
       document.getElementById('studio-user-accuracy').textContent = '—';
       document.getElementById('studio-user-acpl').textContent = 'ACPL: —';
@@ -3031,9 +2881,11 @@
       document.getElementById('studio-mistakes-count').textContent = '0';
       document.getElementById('studio-inaccuracies-count').textContent = '0 imprecisões (?!)';
       document.getElementById('studio-blunders-count').textContent = '0';
+      document.getElementById('studio-opp-blunders-count').textContent = 'Rival: 0';
+      document.getElementById('studio-brilliant-count').textContent = '0';
       document.getElementById('studio-best-count').textContent = '0 melhores lances';
       document.getElementById('studio-match-diagnosis').innerHTML =
-        `<p class="text-slate-400">Clique em <strong>Executar Auditoria Completa da Partida</strong> para avaliar todos os lances com Stockfish.</p>`;
+        `<p class="text-slate-400">Clique em <strong>Analisar partida</strong> para avaliar todos os lances com Stockfish.</p>`;
 
       document.getElementById('studio-modal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
@@ -3045,19 +2897,17 @@
 
       // Inicializa Stockfish em background e atualiza selo
       const ok = await sfEngine.init();
-      const badge = document.getElementById('studio-engine-badge');
       if (ok && !sfEngine.useFallback) {
-        badge.textContent = 'Stockfish 10 WASM Ativo';
-        badge.className = 'rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400';
+        setStudioEngineBadge('Stockfish 10 pronto', 'bg-emerald-400');
       } else {
-        badge.textContent = 'Engine Tática Local (Fallback)';
-        badge.className = 'rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
+        setStudioEngineBadge('Engine local (modo reserva)', 'bg-amber-400');
       }
     }
 
     function closeGameStudio() {
       studioState.abortAudit = true;
       sfEngine.stopSearch();
+      studioReturnStack.length = 0;
       document.getElementById('studio-modal').classList.add('hidden');
       document.body.style.overflow = '';
     }
@@ -3096,7 +2946,10 @@
       if (modal.classList.contains('hidden')) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepPly(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); stepPly(1); }
-      else if (e.key === 'Escape') { closeGameStudio(); }
+      else if (e.key === 'Escape') {
+        if (studioReturnStack.length) returnToPreviousStudioGame();
+        else closeGameStudio();
+      }
     });
 
     function formatClockDisplay(sec) {
@@ -3322,12 +3175,12 @@
       if (!moveObj) {
         badge.textContent = 'Posição Inicial';
         badge.className = 'rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300';
-        feedback.innerHTML = 'Use as setas ou clique em <strong>Executar Auditoria Completa da Partida</strong> para avaliar cada lance com o Stockfish.';
+        feedback.innerHTML = 'Use as setas ou clique em <strong>Analisar partida</strong> para avaliar cada lance com o Stockfish.';
         pvBox.classList.add('hidden');
       } else if (!moveObj.classification) {
         badge.textContent = `${moveObj.moveNumber}${moveObj.color === 'black' ? '...' : '.'} ${moveObj.san} • Não auditado`;
         badge.className = 'rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300';
-        feedback.textContent = 'Lance ainda não avaliado pela engine. Clique em "Executar Auditoria Completa da Partida" no topo.';
+        feedback.textContent = 'Lance ainda não avaliado pela engine. Clique em "Analisar partida" no topo.';
         pvBox.classList.add('hidden');
       } else {
         const cls = moveObj.classification;
@@ -3337,6 +3190,8 @@
         const bestSuggestion = prevObj && prevObj.bestSan ? prevObj.bestSan : moveObj.bestSan;
         if (['inaccuracy', 'mistake', 'blunder'].includes(cls.key) && bestSuggestion && bestSuggestion !== moveObj.san) {
           feedback.innerHTML = `<strong>${cls.label}:</strong> O lance <code>${escapeHtml(moveObj.san)}</code> perdeu aproximadamente <strong>${(moveObj.cpLoss / 100).toFixed(2)} peões</strong>. O Stockfish recomendava <strong class="text-emerald-400">${escapeHtml(bestSuggestion)}</strong>.`;
+        } else if (cls.key === 'brilliant') {
+          feedback.innerHTML = `<strong class="text-cyan-300">${cls.label}:</strong> <code>${escapeHtml(moveObj.san)}</code> entrega material, e o Stockfish confirma que é o melhor caminho. Sacrifício correto!`;
         } else {
           feedback.innerHTML = `<strong>${cls.label}:</strong> Lance preciso que mantém o equilíbrio/vantagem da posição.`;
         }
@@ -3380,7 +3235,38 @@
       if (cpLoss <= 250) {
         return { key: 'mistake', label: 'Erro (?)', symbol: '?', badgeClass: 'border-orange-500/40 bg-orange-500/15 text-orange-300', textClass: 'text-orange-400' };
       }
-      return { key: 'blunder', label: 'Capivara (??)', symbol: '??', badgeClass: 'border-rose-500/50 bg-rose-500/20 text-rose-300', textClass: 'text-rose-400 font-extrabold' };
+      return { key: 'blunder', label: 'Capivarada (??)', symbol: '??', badgeClass: 'border-rose-500/50 bg-rose-500/20 text-rose-300', textClass: 'text-rose-400 font-extrabold' };
+    }
+
+    const BRILLIANT_CLASSIFICATION = {
+      key: 'brilliant', label: 'Lance Brilhante (!!)', symbol: '!!',
+      badgeClass: 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200', textClass: 'text-cyan-300 font-extrabold'
+    };
+    const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+    // Lance brilhante (!!): o melhor lance (ou quase) que entrega material de verdade
+    // (peça ou qualidade), sem piorar a posição e sem a partida já estar decidida.
+    function isBrilliantMove(fenBefore, moveObj, moverCpBefore, moverCpAfter) {
+      if (moverCpAfter < -50 || moverCpBefore > 500) return false;
+      return isSacrifice(fenBefore, moveObj.uci);
+    }
+
+    function isSacrifice(fenBefore, uci) {
+      if (!uci || uci.length < 4) return false;
+      const c = new Chess(fenBefore);
+      const mv = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+      if (!mv) return false;
+      const moved = PIECE_VALUES[mv.promotion || mv.piece];
+      const captured = mv.captured ? PIECE_VALUES[mv.captured] : 0;
+      if (moved < 3 || c.in_checkmate()) return false;
+
+      const takers = c.moves({ verbose: true }).filter(m => m.to === mv.to);
+      if (!takers.length) return false;
+      const cheapest = takers.reduce((a, b) => (PIECE_VALUES[a.piece] <= PIECE_VALUES[b.piece] ? a : b));
+      c.move(cheapest);
+      const canRecapture = c.moves({ verbose: true }).some(m => m.to === mv.to);
+      const net = captured - moved + (canRecapture ? PIECE_VALUES[cheapest.piece] : 0);
+      return net <= -2;
     }
 
     // Fórmula padrão baseada em Win% para estimar precisão (0 a 100%)
@@ -3435,6 +3321,7 @@
           const fenAfter = studioState.fens[i + 1];
           const fenBefore = studioState.fens[i];
           const res = await sfEngine.evaluateFen(fenAfter, depth);
+          if (studioState.abortAudit) break;
 
           const moveObj = studioState.plies[i];
           moveObj.evalWhiteCp = res.evalWhiteCp;
@@ -3461,6 +3348,12 @@
 
           moveObj.cpLoss = Math.round(effectiveLoss);
           moveObj.classification = classifyMoveLoss(moveObj.cpLoss);
+          if (moveObj.classification.key === 'best') {
+            const sign = moveObj.color === 'white' ? 1 : -1;
+            if (isBrilliantMove(fenBefore, moveObj, sign * prevWhiteCp, sign * res.evalWhiteCp)) {
+              moveObj.classification = BRILLIANT_CLASSIFICATION;
+            }
+          }
 
           // Atualiza melhor lance da posição anterior em SAN usando fenBefore
           if (i === 0 && studioState.initialEval.bestUci) {
@@ -3505,7 +3398,10 @@
       const userAcc = computeAccuracyFromLosses(userLosses);
       const oppAcc = computeAccuracyFromLosses(oppLosses);
 
-      const bestCount = userMoves.filter(m => m.classification.key === 'best').length;
+      const brilliantCount = userMoves.filter(m => m.classification.key === 'brilliant').length;
+      const oppBrilliantCount = oppMoves.filter(m => m.classification.key === 'brilliant').length;
+      const oppBlunderCount = oppMoves.filter(m => m.classification.key === 'blunder').length;
+      const bestCount = userMoves.filter(m => ['best', 'brilliant'].includes(m.classification.key)).length;
       const inaccCount = userMoves.filter(m => m.classification.key === 'inaccuracy').length;
       const mistakeCount = userMoves.filter(m => m.classification.key === 'mistake').length;
       const blunderCount = userMoves.filter(m => m.classification.key === 'blunder').length;
@@ -3517,20 +3413,29 @@
       document.getElementById('studio-mistakes-count').textContent = mistakeCount;
       document.getElementById('studio-inaccuracies-count').textContent = `${inaccCount} imprecisões (?!)`;
       document.getElementById('studio-blunders-count').textContent = blunderCount;
-      document.getElementById('studio-best-count').textContent = `${bestCount} melhores lances`;
+      document.getElementById('studio-best-count').textContent =
+        `${bestCount} melhores lances${oppBrilliantCount ? ` • rival: ${oppBrilliantCount} !!` : ''}`;
+      document.getElementById('studio-brilliant-count').textContent = brilliantCount;
+      document.getElementById('studio-opp-blunders-count').textContent = `Rival: ${oppBlunderCount}`;
 
       // Monta diagnóstico textual específico dos erros do jogador nesta partida
       const diagContainer = document.getElementById('studio-match-diagnosis');
       const criticalErrors = userMoves.filter(m => ['inaccuracy', 'mistake', 'blunder'].includes(m.classification.key));
+      const brilliantHtml = userMoves.filter(m => m.classification.key === 'brilliant').map(m => `
+            <div onclick="goToPly(${m.ply})" class="cursor-pointer rounded-xl border border-cyan-400/40 bg-cyan-950/20 p-2.5 transition hover:brightness-110">
+              <span class="font-bold text-slate-100">Lance ${m.moveNumber}${m.color === 'black' ? '...' : '.'} ${escapeHtml(m.san)}
+                <span class="ml-1 text-cyan-300">!!</span></span>
+              <p class="mt-1 text-cyan-200/80">Lance brilhante: sacrifício correto, aprovado pelo Stockfish.</p>
+            </div>`).join('');
 
       if (!criticalErrors.length) {
-        diagContainer.innerHTML = `
+        diagContainer.innerHTML = brilliantHtml + `
           <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/25 p-3 text-emerald-300">
-            Partida muito sólida! Nenhum erro grave ou capivara foi detectado pelo Stockfish nos seus lances.
+            Partida muito sólida! Nenhum erro grave ou capivarada foi detectado pelo Stockfish nos seus lances.
           </div>
         `;
       } else {
-        diagContainer.innerHTML = criticalErrors.map(err => {
+        diagContainer.innerHTML = brilliantHtml + criticalErrors.map(err => {
           const prevObj = err.ply === 1 ? studioState.initialEval : studioState.plies[err.ply - 2];
           const suggestion = prevObj && prevObj.bestSan ? prevObj.bestSan : '—';
           const borderCol = err.classification.key === 'blunder'
@@ -3560,7 +3465,7 @@
       if (currentReportData && lastMarkdownReport) {
         const matchSummary = `\n## Auditoria Stockfish — Partida Individual (${studioState.game.headers.White} vs ${studioState.game.headers.Black})\n` +
           `- **Sua Precisão:** ${userAcc}% (ACPL: ${userAcpl} cp) | **Precisão Rival:** ${oppAcc}% (ACPL: ${oppAcpl} cp)\n` +
-          `- **Resumo:** ${bestCount} melhores lances, ${inaccCount} imprecisões (?!), ${mistakeCount} erros (?), ${blunderCount} capivaras (??)\n` +
+          `- **Resumo:** ${bestCount} melhores lances, ${inaccCount} imprecisões (?!), ${mistakeCount} erros (?), ${blunderCount} capivaradas (??), ${brilliantCount} lances brilhantes (!!)\n` +
           criticalErrors.map(e => {
             const prevObj = e.ply === 1 ? studioState.initialEval : studioState.plies[e.ply - 2];
             return `- Lance ${e.moveNumber}${e.color === 'black' ? '...' : '.'} **${e.san}${e.classification.symbol}** (-${(e.cpLoss / 100).toFixed(2)}): Stockfish sugeria **${prevObj?.bestSan || '—'}**`;
@@ -3641,8 +3546,8 @@
         points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
 
         if (p.color === studioState.userColor && p.classification &&
-            ['inaccuracy', 'mistake', 'blunder'].includes(p.classification.key)) {
-          const dotCol = p.classification.key === 'blunder' ? '#f43f5e' : p.classification.key === 'mistake' ? '#fb923c' : '#fbbf24';
+            ['inaccuracy', 'mistake', 'blunder', 'brilliant'].includes(p.classification.key)) {
+          const dotCol = p.classification.key === 'brilliant' ? '#22d3ee' : p.classification.key === 'blunder' ? '#f43f5e' : p.classification.key === 'mistake' ? '#fb923c' : '#fbbf24';
           markers.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${dotCol}" stroke="#0f172a" stroke-width="1.2" />`);
         }
       });

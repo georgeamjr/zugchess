@@ -3,42 +3,167 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZugChess v0.3 — Analisador Chess.com, Stockfish & Base de Grandes Mestres</title>
+  <title>ZugChess — Analise suas partidas com Stockfish e Grandes Mestres</title>
+  <meta name="theme-color" content="#0b0c0f" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
           },
           colors: {
+            // Paleta neutra (grafite) no lugar do azul-ardósia padrão: deixa a interface mais limpa
+            slate: {
+              50: '#f7f8fa', 100: '#eef0f3', 200: '#dadde3', 300: '#b9bec7', 400: '#8d939e',
+              500: '#686e79', 600: '#4b505a', 700: '#363a42', 800: '#24272d', 900: '#16181c', 950: '#0d0e11',
+            },
             board: {
-              950: '#090d16',
-              900: '#0f172a',
-              850: '#131c31',
-              800: '#1e293b',
+              950: '#0b0c0f',
+              900: '#111317',
+              850: '#16181c',
+              800: '#1d2025',
             }
           }
         }
       }
     };
   </script>
-  <style>
-    /* Padrão sutil de tabuleiro no fundo e ajustes para impressão/PDF */
-    .chess-grid-bg {
-      background-image:
-        radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.10), transparent 40%),
-        radial-gradient(circle at 85% 10%, rgba(245, 158, 11, 0.08), transparent 35%),
-        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  <style type="text/tailwindcss">
+    /* Componentes do ZugChess: ficam na camada "components" do Tailwind, então qualquer utilitário (h-12, w-48, bg-*) ainda pode sobrescrevê-los */
+    @layer components {
+      /* ---------- Componentes base ---------- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+      }
+      .card-inset {
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .section-title {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #fff;
+      }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        height: 40px; padding: 0 16px; border-radius: 12px;
+        font-size: 14px; font-weight: 600; white-space: nowrap;
+        transition: background-color .15s, border-color .15s, color .15s, transform .1s;
+      }
+      .btn:active { transform: scale(0.98); }
+      .btn:disabled { opacity: .5; cursor: not-allowed; }
+      .btn-sm { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
+      .btn-primary { background: var(--accent); color: #04130d; }
+      .btn-primary:hover { background: #34d399; }
+      .btn-ghost { color: #dadde3; border: 1px solid var(--line-strong); background: transparent; }
+      .btn-ghost:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+      .btn-quiet { color: var(--text-muted); }
+      .btn-quiet:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+      .icon-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        height: 40px; width: 44px; border-radius: 12px;
+        color: #dadde3; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+        transition: background-color .15s, color .15s;
+      }
+      .icon-btn:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+
+      .field {
+        width: 100%; height: 48px; border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line-strong);
+        color: #fff; font-size: 15px; font-weight: 500;
+        transition: border-color .15s, box-shadow .15s;
+      }
+      .field::placeholder { color: #686e79; }
+      .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+      select.field, select.select-sm {
+        appearance: none; -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d939e' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+        padding-right: 36px;
+      }
+      .select-sm {
+        height: 34px; border-radius: 10px; padding-left: 12px;
+        background-color: rgba(255, 255, 255, 0.03); border: 1px solid var(--line-strong);
+        color: #dadde3; font-size: 12px; font-weight: 600;
+      }
+      .select-sm:focus { outline: none; border-color: var(--accent); }
+      select option { background: #16181c; color: #fff; }
+
+      /* Controle segmentado (filtros, profundidade) */
+      .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+      .seg-btn { height: 28px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); transition: background-color .15s, color .15s; }
+      .seg-btn:hover { color: #fff; }
+      .seg-btn.is-active { background: #2a2e35; color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+
+      /* Abas do relatório */
+      .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab {
+        position: relative; display: inline-flex; align-items: center; gap: 8px;
+        padding: 14px 4px; margin: 0 10px; font-size: 14px; font-weight: 600;
+        color: var(--text-muted); white-space: nowrap; transition: color .15s;
+      }
+      .tab:first-child { margin-left: 0; }
+      .tab:hover { color: #fff; }
+      .tab.is-active { color: #fff; }
+      .tab.is-active::after {
+        content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+        border-radius: 2px; background: var(--accent);
+      }
+      .tab-count {
+        min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.07); color: #b9bec7;
+      }
+      .tab.is-active .tab-count { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
     }
+  </style>
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --surface: #131519;
+      --surface-2: #191b20;
+      --line: rgba(255, 255, 255, 0.07);
+      --line-strong: rgba(255, 255, 255, 0.12);
+      --text-muted: #8d939e;
+      --accent: #10b981;
+    }
+
+    body {
+      background:
+        radial-gradient(1200px 500px at 50% -200px, rgba(16, 185, 129, 0.10), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+
+    .fade-in { animation: fadeIn .25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* Linhas da tabela clicáveis */
+    #games-table-body tr { cursor: pointer; }
+
+    /* Barra de rolagem discreta */
+    .thin-scroll { scrollbar-width: thin; scrollbar-color: #363a42 transparent; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #363a42; border-radius: 6px; }
 
     @media print {
       body {
@@ -48,7 +173,12 @@
       .no-print {
         display: none !important;
       }
-      .print-card {
+      /* No PDF, todas as abas do relatório aparecem em sequência */
+      [data-panel] {
+        display: block !important;
+        margin-bottom: 24px;
+      }
+      .card, .print-card {
         background: #ffffff !important;
         border: 1px solid #cbd5e1 !important;
         color: #0f172a !important;
@@ -64,10 +194,10 @@
     }
   </style>
 </head>
-<body class="bg-board-950 text-slate-100 font-sans antialiased min-h-screen chess-grid-bg selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="text-slate-100 font-sans antialiased min-h-screen selection:bg-emerald-500/30 selection:text-emerald-100">
 
-  <!-- Barra de notificação flutuante (substitui alert) -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-md rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur transition-all">
+  <!-- Notificação flutuante (substitui alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden max-w-md rounded-xl border border-white/10 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur transition-all">
     <div class="flex items-center gap-3">
       <span id="toast-icon" class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 font-bold">✓</span>
       <p id="toast-message" class="leading-snug"></p>
@@ -75,56 +205,63 @@
   </div>
 
   <!-- Cabeçalho -->
-  <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30 no-print">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-      <div class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-slate-950 shadow-lg shadow-emerald-500/20">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-[#0b0c0f]/80 backdrop-blur-xl no-print">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <a href="#" onclick="event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' })" class="flex items-center gap-2.5">
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-[#04130d]">
+          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19 22H5v-2h14v2M17.16 8.26A4.96 4.96 0 0 0 14 7c-.88 0-1.7.23-2.42.63L9.5 5.5 8 7l1.39 1.39C7.92 9.4 7 11.09 7 13c0 2.04 1.23 3.79 3 4.58V19h7v-2.09c1.77-.81 3-2.59 3-4.66 0-1.6-.73-3.03-1.84-3.99M13.5 11a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
           </svg>
         </div>
-        <div class="leading-tight">
-          <h1 class="text-lg font-extrabold tracking-tight text-white">ZugChess</h1>
-          <p class="hidden text-[11px] text-slate-500 sm:block">Analise suas partidas com Stockfish e compare com Grandes Mestres</p>
-        </div>
-      </div>
+        <h1 class="text-[17px] font-bold tracking-tight text-white">ZugChess</h1>
+      </a>
 
       <!-- Exportar relatório (aparece depois da análise) -->
       <details id="export-actions" class="relative hidden">
-        <summary class="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-white">
-          <svg class="h-4 w-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <summary class="btn btn-ghost btn-sm cursor-pointer list-none">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          Exportar relatório
+          Exportar
           <svg class="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </summary>
-        <div class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl">
-          <button onclick="this.closest('details').open=false; copyMarkdownReport()" class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">Copiar como Markdown</button>
-          <button onclick="this.closest('details').open=false; downloadMarkdownReport()" class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">Baixar arquivo .md</button>
-          <button onclick="this.closest('details').open=false; window.print()" class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">Salvar como PDF</button>
+        <div class="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-slate-900 p-1 shadow-2xl">
+          <button onclick="this.closest('details').open=false; copyMarkdownReport()" class="block w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-slate-200 hover:bg-white/5">Copiar como Markdown</button>
+          <button onclick="this.closest('details').open=false; downloadMarkdownReport()" class="block w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-slate-200 hover:bg-white/5">Baixar arquivo .md</button>
+          <button onclick="this.closest('details').open=false; window.print()" class="block w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-slate-200 hover:bg-white/5">Salvar como PDF</button>
         </div>
       </details>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <main class="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
 
     <!-- =======================================================================
          VISÃO 1: ANÁLISE DO JOGADOR CHESS.COM
          ======================================================================= -->
     <div id="view-player">
 
-    <!-- Painel de Busca / Entrada -->
-    <section class="no-print rounded-2xl border border-slate-800 bg-slate-900/85 p-5 shadow-xl backdrop-blur sm:p-7">
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div class="flex-1 space-y-2">
-          <label for="username-input" class="block text-xs font-semibold uppercase tracking-wider text-emerald-400">
-            Usuário do Chess.com
-          </label>
-          <div class="relative">
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+    <!-- Apresentação (some depois que um relatório é carregado) -->
+    <section id="hero-intro" class="no-print mx-auto max-w-2xl pt-16 pb-8 text-center sm:pt-24">
+      <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-slate-300">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+        Stockfish no navegador + 436 mil partidas de Grandes Mestres
+      </span>
+      <h2 class="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">Descubra o que está<br class="hidden sm:block" /> travando o seu xadrez</h2>
+      <p class="mx-auto mt-4 max-w-lg text-base leading-relaxed text-slate-400">
+        Digite seu usuário do Chess.com. Analisamos suas partidas recentes e mostramos seus erros, suas aberturas e o que treinar.
+      </p>
+    </section>
+
+    <!-- Busca -->
+    <section id="search-panel" class="no-print mx-auto max-w-3xl">
+      <div class="card p-2 shadow-2xl shadow-black/30">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label for="username-input" class="sr-only">Usuário do Chess.com</label>
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500">
               <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
@@ -134,240 +271,232 @@
               id="username-input"
               type="text"
               value=""
-              placeholder="Digite seu usuário do Chess.com"
+              placeholder="Seu usuário do Chess.com"
               autocomplete="off"
-              class="w-full rounded-xl border border-slate-700 bg-slate-950/90 py-3 pl-11 pr-4 text-sm font-medium text-white placeholder-slate-500 transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              onkeydown="if (event.key === 'Enter') startLiveAnalysis()"
+              class="field border-transparent bg-transparent pl-12 pr-4"
             />
           </div>
-        </div>
 
-        <div class="w-full sm:w-48">
-          <label for="limit-select" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Quantidade de Jogos
-          </label>
-          <select
-            id="limit-select"
-            class="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-3 text-sm font-medium text-white transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-          >
+          <label for="limit-select" class="sr-only">Quantidade de partidas</label>
+          <select id="limit-select" class="field w-full border-transparent bg-white/[0.04] pl-4 text-sm sm:w-48">
             <option value="25">Últimas 25 partidas</option>
             <option value="50" selected>Últimas 50 partidas</option>
             <option value="100">Últimas 100 partidas</option>
           </select>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <button
-            id="analyze-btn"
-            onclick="startLiveAnalysis()"
-            class="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-emerald-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            Analisar Perfil
-          </button>
-
-          <button
-            id="demo-btn"
-            onclick="loadDemoAnalysis()"
-            class="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-300 transition hover:bg-amber-500/20 active:scale-[0.99]"
-            title="Carrega imediatamente um conjunto de partidas de demonstração caso esteja sem conexão"
-          >
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            Modo Demonstração (Offline)
+          <button id="analyze-btn" onclick="startLiveAnalysis()" class="btn btn-primary h-12 px-6 text-[15px]">
+            Analisar
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </div>
       </div>
 
-      <!-- Barra de Progresso -->
-      <div id="progress-container" class="mt-6 hidden space-y-2">
-        <div class="flex items-center justify-between text-xs">
-          <span id="progress-status" class="font-medium text-emerald-400">Conectando à API pública do Chess.com...</span>
-          <span id="progress-percent" class="font-mono text-slate-400">0%</span>
-        </div>
-        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-          <div id="progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300"></div>
-        </div>
-      </div>
-
-      <!-- Caixa de Erro -->
-      <div id="error-box" class="mt-6 hidden rounded-xl border border-rose-500/40 bg-rose-950/40 p-4 text-sm text-rose-200">
-        <div class="flex items-start gap-3">
-          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-xs font-bold text-rose-400">!</span>
-          <div class="space-y-2">
-            <p id="error-title" class="font-semibold text-rose-300">Não foi possível carregar as partidas</p>
-            <p id="error-detail" class="text-xs leading-relaxed text-rose-200/80"></p>
-            <button onclick="loadDemoAnalysis()" class="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25">
-              Usar modo de demonstração offline
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Estado Inicial (Empty State) -->
-    <section id="empty-state" class="mt-8 rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center">
-      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800/90 text-emerald-400">
-        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path d="M3 3v18h18"></path>
-          <path d="m19 9-5 5-4-4-3 3"></path>
-        </svg>
-      </div>
-      <h2 class="mt-4 text-base font-bold text-white">Pronto para diagnosticar seu jogo</h2>
-      <p class="mx-auto mt-1.5 max-w-lg text-sm text-slate-400">
-        Digite qualquer nome de usuário público do Chess.com e clique em <strong class="text-emerald-400">Analisar Partidas</strong> para extrair estatísticas de aberturas, falhas de relógio, erros táticos e um plano de treino sob medida.
+      <p class="mt-3 text-center text-sm text-slate-500">
+        Sem conta no Chess.com?
+        <button id="demo-btn" onclick="loadDemoAnalysis()" class="font-semibold text-emerald-400 underline-offset-4 hover:underline" title="Carrega um conjunto de partidas de exemplo, funciona sem internet">
+          Veja um exemplo
+        </button>
       </p>
+
+      <!-- Barra de progresso -->
+      <div id="progress-container" class="mt-5 hidden space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="progress-status" class="font-medium text-slate-300">Conectando à API pública do Chess.com...</span>
+          <span id="progress-percent" class="font-mono text-slate-500">0%</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div id="progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <!-- Caixa de erro -->
+      <div id="error-box" class="mt-5 hidden rounded-xl border border-rose-500/30 bg-rose-500/[0.07] p-4 text-sm text-rose-100">
+        <div class="flex items-start gap-3">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-xs font-bold text-rose-300">!</span>
+          <div class="space-y-2">
+            <p id="error-title" class="font-semibold text-rose-200">Não foi possível carregar as partidas</p>
+            <p id="error-detail" class="text-xs leading-relaxed text-rose-100/70"></p>
+            <button onclick="loadDemoAnalysis()" class="btn btn-ghost btn-sm mt-1">Ver o exemplo offline</button>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- Relatório Completo -->
-    <div id="report-container" class="mt-8 hidden space-y-8">
-
-      <!-- Cabeçalho do Jogador Analisado -->
-      <section class="print-card flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl sm:flex-row sm:items-center">
-        <div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span id="report-source-badge" class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-400">
-              API Pública Chess.com
-            </span>
-            <span id="report-date" class="text-xs text-slate-400 print-muted"></span>
-          </div>
-          <h2 class="mt-2 text-2xl font-extrabold text-white print-text-dark">
-            Relatório Técnico: <span id="report-username" class="text-emerald-400"></span>
-          </h2>
-          <p id="report-subtitle" class="mt-1 text-sm text-slate-400 print-muted"></p>
+    <!-- Estado inicial: o que o site faz -->
+    <section id="empty-state" class="mx-auto mt-16 grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="card p-5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
         </div>
-        <div class="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 print-card">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 print-muted">Rating Médio Enfrentado</p>
-            <p id="stat-avg-opp-rating" class="text-lg font-extrabold text-amber-400">—</p>
-          </div>
-          <div class="h-8 w-px bg-slate-800"></div>
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 print-muted">Seu Rating Recente</p>
-            <p id="stat-user-rating" class="text-lg font-extrabold text-emerald-400">—</p>
+        <h3 class="mt-4 text-[15px] font-semibold text-white">Diagnóstico do seu jogo</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-400">Resultados por cor, aberturas que funcionam, derrotas no relógio e os erros que mais se repetem.</p>
+      </div>
+      <div class="card p-5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>
+        </div>
+        <h3 class="mt-4 text-[15px] font-semibold text-white">Análise lance a lance</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-400">Abra qualquer partida no tabuleiro e veja a avaliação do Stockfish, seus erros e o melhor lance.</p>
+      </div>
+      <div class="card p-5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"></path></svg>
+        </div>
+        <h3 class="mt-4 text-[15px] font-semibold text-white">Compare com Grandes Mestres</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-400">Veja se a posição já apareceu em partidas de GMs e o que eles jogaram a partir dela.</p>
+      </div>
+    </section>
+
+    <!-- Relatório completo -->
+    <div id="report-container" class="mt-8 hidden">
+
+      <!-- Cabeçalho do jogador analisado -->
+      <section class="card print-card flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+        <div class="flex min-w-0 items-center gap-4">
+          <div id="report-avatar" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-700 text-2xl font-extrabold text-[#04130d] no-print">?</div>
+          <div class="min-w-0">
+            <h2 class="truncate text-2xl font-extrabold tracking-tight text-white print-text-dark">
+              <span id="report-username"></span>
+            </h2>
+            <p id="report-subtitle" class="mt-0.5 text-sm text-slate-400 print-muted"></p>
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 print-muted">
+              <span id="report-source-badge" class="rounded-md bg-white/[0.05] px-2 py-0.5 font-medium text-slate-300">API Pública Chess.com</span>
+              <span id="report-date"></span>
+            </div>
           </div>
         </div>
-      </section>
-
-      <!-- 1. Cards de Estatísticas Gerais -->
-      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 print-muted">Total Analisado</p>
-          <div class="mt-2 flex items-baseline justify-between">
-            <span id="stat-total" class="text-3xl font-extrabold text-white print-text-dark">0</span>
-            <span id="stat-winrate" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-400">0% vitórias</span>
+        <div class="flex shrink-0 gap-3">
+          <div class="card-inset min-w-[130px] px-4 py-3 print-card">
+            <p class="eyebrow print-muted">Seu rating</p>
+            <p id="stat-user-rating" class="mt-0.5 text-2xl font-bold text-white print-text-dark">—</p>
           </div>
-          <p id="stat-wdl" class="mt-2 text-xs text-slate-400 print-muted">0V • 0E • 0D</p>
-        </div>
-
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-5">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 print-muted">De Brancas</p>
-            <span class="inline-block h-3.5 w-3.5 rounded-sm border border-slate-400 bg-slate-100"></span>
+          <div class="card-inset min-w-[130px] px-4 py-3 print-card">
+            <p class="eyebrow print-muted">Rival médio</p>
+            <p id="stat-avg-opp-rating" class="mt-0.5 text-2xl font-bold text-slate-300 print-text-dark">—</p>
           </div>
-          <div class="mt-2 flex items-baseline justify-between">
-            <span id="stat-white-wr" class="text-3xl font-extrabold text-white print-text-dark">0%</span>
-            <span id="stat-white-games" class="text-xs font-medium text-slate-400 print-muted">0 jogos</span>
-          </div>
-          <p id="stat-white-wdl" class="mt-2 text-xs text-slate-400 print-muted">0V • 0E • 0D</p>
-        </div>
-
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-5">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 print-muted">De Negras</p>
-            <span class="inline-block h-3.5 w-3.5 rounded-sm border border-slate-600 bg-slate-950"></span>
-          </div>
-          <div class="mt-2 flex items-baseline justify-between">
-            <span id="stat-black-wr" class="text-3xl font-extrabold text-white print-text-dark">0%</span>
-            <span id="stat-black-games" class="text-xs font-medium text-slate-400 print-muted">0 jogos</span>
-          </div>
-          <p id="stat-black-wdl" class="mt-2 text-xs text-slate-400 print-muted">0V • 0E • 0D</p>
-        </div>
-
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 print-muted">Ritmos & Término</p>
-          <div id="stat-time-controls" class="mt-2 flex flex-wrap gap-1.5"></div>
-          <p id="stat-terminations" class="mt-2.5 text-xs text-slate-400 print-muted">—</p>
         </div>
       </section>
 
-      <!-- Barra Visual Comparativa Brancas vs Negras e Formas de Término -->
-      <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-6">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 print-text-dark">Distribuição de Resultados por Cor</h3>
-          <div class="mt-5 space-y-5">
-            <div>
-              <div class="mb-1.5 flex justify-between text-xs font-medium">
-                <span class="text-slate-200 print-text-dark">Peças Brancas</span>
-                <span id="bar-white-label" class="text-slate-400 print-muted">0V / 0E / 0D</span>
+      <!-- Abas do relatório -->
+      <nav class="no-print sticky top-16 z-20 -mx-4 mt-6 border-b border-white/[0.07] bg-[#0b0c0f]/90 px-4 backdrop-blur-xl sm:mx-0 sm:px-0">
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" data-tab="overview" onclick="setReportTab('overview')">Visão geral</button>
+          <button class="tab" data-tab="games" onclick="setReportTab('games')">Partidas <span id="tab-count-games" class="tab-count">0</span></button>
+          <button class="tab" data-tab="errors" onclick="setReportTab('errors')">Erros <span id="tab-count-errors" class="tab-count">0</span></button>
+          <button class="tab" data-tab="openings" onclick="setReportTab('openings')">Aberturas</button>
+          <button class="tab" data-tab="plan" onclick="setReportTab('plan')">Plano de treino</button>
+          <button class="tab" data-tab="gm" onclick="setReportTab('gm')">Grandes Mestres</button>
+        </div>
+      </nav>
+
+      <!-- ABA: Visão geral -->
+      <div data-panel="overview" class="mt-6 space-y-5 fade-in">
+
+        <!-- Prioridade número 1 do plano de treino -->
+        <section id="overview-top-rec" class="card hidden items-start justify-between gap-4 border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] to-transparent p-5 no-print sm:flex">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-emerald-400">Sua prioridade agora</p>
+            <h3 id="overview-top-rec-title" class="mt-1 text-lg font-bold text-white"></h3>
+            <p id="overview-top-rec-body" class="mt-1 text-sm leading-relaxed text-slate-300"></p>
+          </div>
+          <button onclick="setReportTab('plan')" class="btn btn-ghost btn-sm mt-4 shrink-0 sm:mt-0">Ver plano completo</button>
+        </section>
+
+        <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="card print-card p-5">
+            <p class="eyebrow print-muted">Partidas analisadas</p>
+            <p id="stat-total" class="mt-2 text-3xl font-bold tracking-tight text-white print-text-dark">0</p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span id="stat-winrate" class="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">0% vitórias</span>
+              <span id="stat-wdl" class="text-xs text-slate-500 print-muted">0V • 0E • 0D</span>
+            </div>
+          </div>
+
+          <div class="card print-card p-5">
+            <div class="flex items-center justify-between">
+              <p class="eyebrow print-muted">Com as brancas</p>
+              <span class="inline-block h-3 w-3 rounded-[3px] bg-slate-100"></span>
+            </div>
+            <p id="stat-white-wr" class="mt-2 text-3xl font-bold tracking-tight text-white print-text-dark">0%</p>
+            <p class="mt-2 text-xs text-slate-500 print-muted"><span id="stat-white-games">0 jogos</span> · <span id="stat-white-wdl">0V • 0E • 0D</span></p>
+          </div>
+
+          <div class="card print-card p-5">
+            <div class="flex items-center justify-between">
+              <p class="eyebrow print-muted">Com as negras</p>
+              <span class="inline-block h-3 w-3 rounded-[3px] border border-slate-500 bg-slate-950"></span>
+            </div>
+            <p id="stat-black-wr" class="mt-2 text-3xl font-bold tracking-tight text-white print-text-dark">0%</p>
+            <p class="mt-2 text-xs text-slate-500 print-muted"><span id="stat-black-games">0 jogos</span> · <span id="stat-black-wdl">0V • 0E • 0D</span></p>
+          </div>
+
+          <div class="card print-card p-5">
+            <p class="eyebrow print-muted">Ritmos</p>
+            <div id="stat-time-controls" class="mt-3 flex flex-wrap gap-1.5"></div>
+            <p id="stat-terminations" class="mt-3 text-xs leading-relaxed text-slate-500 print-muted">—</p>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div class="card print-card p-6">
+            <h3 class="section-title print-text-dark">Resultados por cor</h3>
+            <div class="mt-5 space-y-5">
+              <div>
+                <div class="mb-2 flex justify-between text-sm">
+                  <span class="font-medium text-slate-200 print-text-dark">Brancas</span>
+                  <span id="bar-white-label" class="text-slate-500 print-muted">0V / 0E / 0D</span>
+                </div>
+                <div id="bar-white" class="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/[0.06]"></div>
               </div>
-              <div id="bar-white" class="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-800"></div>
-            </div>
-            <div>
-              <div class="mb-1.5 flex justify-between text-xs font-medium">
-                <span class="text-slate-200 print-text-dark">Peças Negras</span>
-                <span id="bar-black-label" class="text-slate-400 print-muted">0V / 0E / 0D</span>
+              <div>
+                <div class="mb-2 flex justify-between text-sm">
+                  <span class="font-medium text-slate-200 print-text-dark">Negras</span>
+                  <span id="bar-black-label" class="text-slate-500 print-muted">0V / 0E / 0D</span>
+                </div>
+                <div id="bar-black" class="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/[0.06]"></div>
               </div>
-              <div id="bar-black" class="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-800"></div>
+              <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-500 print-muted">
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Vitórias</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-500"></span>Empates</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span>Derrotas</span>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-400 print-muted">
-              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Vitórias</span>
-              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>Empates</span>
-              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Derrotas</span>
-            </div>
           </div>
-        </div>
 
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-6">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 print-text-dark">Como Suas Derrotas Acontecem</h3>
-          <div id="loss-breakdown" class="mt-4 space-y-3"></div>
-        </div>
-      </section>
+          <div class="card print-card p-6">
+            <h3 class="section-title print-text-dark">Como você perde</h3>
+            <div id="loss-breakdown" class="mt-5 space-y-4"></div>
+          </div>
+        </section>
+      </div>
 
-      <!-- 2. Diagnóstico de Principais Erros Cometidos -->
-      <section class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+      <!-- ABA: Partidas (análise individual com Stockfish) -->
+      <div data-panel="games" class="mt-6 hidden fade-in">
+      <section id="games-list-section" class="card print-card p-5 sm:p-6">
+        <div class="flex flex-col gap-4">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Auditoria Tática & Posicional</span>
-            <h3 class="mt-0.5 text-xl font-extrabold text-white print-text-dark">Principais Erros Cometidos</h3>
-          </div>
-          <span class="rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-1 text-xs text-slate-400 print-muted">
-            Heurísticas de PGN + Relógio [%clk]
-          </span>
-        </div>
-
-        <div id="errors-grid" class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2"></div>
-      </section>
-
-      <!-- 2.5 Lista Interativa de Partidas (Análise Individual com Stockfish) -->
-      <section id="games-list-section" class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-6">
-        <div class="flex flex-col justify-between gap-4 border-b border-slate-800 pb-4 lg:flex-row lg:items-center">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Estúdio Stockfish • Lance a Lance</span>
-            <h3 class="mt-0.5 text-xl font-extrabold text-white print-text-dark">Partidas Analisáveis Individualmente</h3>
-            <p class="mt-0.5 text-xs text-slate-400 print-muted">Clique em qualquer partida para abrir o tabuleiro interativo, barra de vantagem e sugestões da engine.</p>
+            <h3 class="section-title print-text-dark">Suas partidas</h3>
+            <p class="mt-1 text-sm text-slate-400 print-muted">Clique em uma partida para abrir o tabuleiro e analisar cada lance com o Stockfish.</p>
           </div>
 
-          <!-- Filtros Rápidos -->
+          <!-- Filtros -->
           <div class="no-print flex flex-wrap items-center gap-2">
-            <div class="flex flex-wrap rounded-xl border border-slate-800 bg-slate-950 p-1 text-xs">
-              <button data-filter-outcome="all" onclick="setOutcomeFilter('all')" class="outcome-filter-btn rounded-lg bg-emerald-500 px-2.5 py-1.5 font-bold text-slate-950 transition">Todas</button>
-              <button data-filter-outcome="win" onclick="setOutcomeFilter('win')" class="outcome-filter-btn rounded-lg px-2.5 py-1.5 font-semibold text-slate-400 hover:text-white transition">Vitórias</button>
-              <button data-filter-outcome="loss" onclick="setOutcomeFilter('loss')" class="outcome-filter-btn rounded-lg px-2.5 py-1.5 font-semibold text-slate-400 hover:text-white transition">Derrotas</button>
-              <button data-filter-outcome="draw" onclick="setOutcomeFilter('draw')" class="outcome-filter-btn rounded-lg px-2.5 py-1.5 font-semibold text-slate-400 hover:text-white transition">Empates</button>
+            <div class="seg">
+              <button data-filter-outcome="all" onclick="setOutcomeFilter('all')" class="outcome-filter-btn seg-btn is-active">Todas</button>
+              <button data-filter-outcome="win" onclick="setOutcomeFilter('win')" class="outcome-filter-btn seg-btn">Vitórias</button>
+              <button data-filter-outcome="loss" onclick="setOutcomeFilter('loss')" class="outcome-filter-btn seg-btn">Derrotas</button>
+              <button data-filter-outcome="draw" onclick="setOutcomeFilter('draw')" class="outcome-filter-btn seg-btn">Empates</button>
             </div>
 
-            <select id="filter-color" onchange="applyGamesFilter()" class="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none">
-              <option value="all">Todas as Cores</option>
-              <option value="white">De Brancas ♔</option>
-              <option value="black">De Negras ♚</option>
+            <select id="filter-color" onchange="applyGamesFilter()" class="select-sm" aria-label="Filtrar por cor">
+              <option value="all">Todas as cores</option>
+              <option value="white">Brancas</option>
+              <option value="black">Negras</option>
             </select>
 
-            <select id="filter-tc" onchange="applyGamesFilter()" class="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none">
-              <option value="all">Todos os Ritmos</option>
+            <select id="filter-tc" onchange="applyGamesFilter()" class="select-sm" aria-label="Filtrar por ritmo">
+              <option value="all">Todos os ritmos</option>
               <option value="bullet">Bullet</option>
               <option value="blitz">Blitz</option>
               <option value="rapid">Rapid</option>
@@ -375,84 +504,85 @@
           </div>
         </div>
 
-        <div id="games-filter-count" class="mt-3 text-xs text-slate-400 print-muted"></div>
-
-        <div class="mt-4 overflow-x-auto">
-          <table class="w-full min-w-[680px] text-left text-xs">
+        <div class="mt-5 overflow-x-auto">
+          <table class="w-full min-w-[680px] text-left text-[13px]">
             <thead>
-              <tr class="border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th class="pb-3 pr-3">Data</th>
-                <th class="pb-3 px-3">Cor</th>
-                <th class="pb-3 px-3">Adversário</th>
-                <th class="pb-3 px-3">Abertura (ECO)</th>
-                <th class="pb-3 px-3">Ritmo</th>
-                <th class="pb-3 px-3">Resultado</th>
-                <th class="pb-3 pl-3 text-right no-print">Ação</th>
+              <tr class="border-b border-white/[0.07] text-xs font-medium text-slate-500">
+                <th class="pb-3 pr-3 font-medium">Data</th>
+                <th class="pb-3 px-3 font-medium">Cor</th>
+                <th class="pb-3 px-3 font-medium">Adversário</th>
+                <th class="pb-3 px-3 font-medium">Abertura</th>
+                <th class="pb-3 px-3 font-medium">Ritmo</th>
+                <th class="pb-3 px-3 font-medium">Resultado</th>
+                <th class="pb-3 pl-3 text-right no-print"><span class="sr-only">Ação</span></th>
               </tr>
             </thead>
-            <tbody id="games-table-body" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="games-table-body" class="divide-y divide-white/[0.05]"></tbody>
           </table>
         </div>
+        <div id="games-filter-count" class="mt-4 text-xs text-slate-500 print-muted"></div>
       </section>
+      </div>
 
-      <!-- 3. Aberturas Utilizadas (Brancas e Negras) -->
-      <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <!-- Brancas -->
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-6">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-black text-slate-950">♔</span>
-              <div>
-                <h3 class="text-base font-extrabold text-white print-text-dark">Aberturas de Brancas</h3>
-                <p id="white-openings-summary" class="text-xs text-slate-400 print-muted">0 aberturas identificadas</p>
-              </div>
+      <!-- ABA: Erros recorrentes -->
+      <div data-panel="errors" class="mt-6 hidden fade-in">
+      <section class="print-card">
+        <div class="mb-5">
+          <h3 class="section-title print-text-dark">Erros que se repetem</h3>
+          <p class="mt-1 text-sm text-slate-400 print-muted">Padrões encontrados nos lances e no relógio das suas partidas.</p>
+        </div>
+        <div id="errors-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+      </section>
+      </div>
+
+      <!-- ABA: Aberturas -->
+      <div data-panel="openings" class="mt-6 hidden fade-in">
+      <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div class="card print-card p-5 sm:p-6">
+          <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-lg leading-none text-slate-950">♔</span>
+            <div>
+              <h3 class="section-title print-text-dark">Com as brancas</h3>
+              <p id="white-openings-summary" class="text-xs text-slate-500 print-muted">0 aberturas identificadas</p>
             </div>
           </div>
-          <div id="white-openings-list" class="mt-4 space-y-3"></div>
+          <div id="white-openings-list" class="mt-5 space-y-2.5"></div>
         </div>
 
-        <!-- Negras -->
-        <div class="print-card rounded-2xl border border-slate-800 bg-slate-900/85 p-6">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-600 bg-slate-950 text-xs font-black text-white">♚</span>
-              <div>
-                <h3 class="text-base font-extrabold text-white print-text-dark">Aberturas de Negras</h3>
-                <p id="black-openings-summary" class="text-xs text-slate-400 print-muted">0 aberturas identificadas</p>
-              </div>
+        <div class="card print-card p-5 sm:p-6">
+          <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-slate-950 text-lg leading-none text-white">♚</span>
+            <div>
+              <h3 class="section-title print-text-dark">Com as negras</h3>
+              <p id="black-openings-summary" class="text-xs text-slate-500 print-muted">0 aberturas identificadas</p>
             </div>
           </div>
-          <div id="black-openings-list" class="mt-4 space-y-3"></div>
+          <div id="black-openings-list" class="mt-5 space-y-2.5"></div>
         </div>
       </section>
+      </div>
 
-      <!-- 4. Plano de Evolução -->
-      <section class="print-card rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/25 p-6 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-4">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Plano de Ação Personalizado</span>
-            <h3 class="mt-0.5 text-xl font-extrabold text-white print-text-dark">O que melhorar no jogo para evoluir</h3>
-          </div>
-          <span class="rounded-xl bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-            Priorizado por impacto no seu rating
-          </span>
+      <!-- ABA: Plano de treino -->
+      <div data-panel="plan" class="mt-6 hidden fade-in">
+      <section class="print-card">
+        <div class="mb-5">
+          <h3 class="section-title print-text-dark">O que treinar para evoluir</h3>
+          <p class="mt-1 text-sm text-slate-400 print-muted">Em ordem de impacto no seu rating.</p>
         </div>
-
-        <div id="recommendations-list" class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+        <div id="recommendations-list" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
       </section>
+      </div>
 
-      <!-- 5. Partidas Modelo de Grandes Mestres nas Suas Aberturas -->
-      <section class="print-card rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/20 p-6 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 pb-4">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Referência de Elite • Cruzamento de Repertório</span>
-            <h3 class="mt-0.5 text-xl font-extrabold text-white print-text-dark">Partidas Modelo de Grandes Mestres nas Suas Aberturas</h3>
-            <p class="mt-0.5 text-xs text-slate-400 print-muted">Estude como campeões mundiais e GMs conduzem as mesmas variantes ECO do seu repertório.</p>
-          </div>
+      <!-- ABA: Partidas de Grandes Mestres nas suas aberturas -->
+      <div data-panel="gm" class="mt-6 hidden fade-in">
+      <section class="print-card">
+        <div class="mb-5">
+          <h3 class="section-title print-text-dark">Grandes Mestres nas suas aberturas</h3>
+          <p class="mt-1 text-sm text-slate-400 print-muted">Partidas de referência nas mesmas variantes que você joga. Abra no tabuleiro para estudar.</p>
         </div>
-
-        <div id="gm-matched-list" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="gm-matched-list" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
       </section>
+      </div>
 
     </div>
     </div> <!-- Fim #view-player -->
@@ -460,98 +590,88 @@
   </main>
 
   <!-- =========================================================================
-       ESTÚDIO DE ANÁLISE INDIVIDUAL COM STOCKFISH (MODAL FULLSCREEN)
+       ESTÚDIO DE ANÁLISE INDIVIDUAL COM STOCKFISH (TELA CHEIA)
        ========================================================================= -->
-  <div id="studio-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/95 backdrop-blur-md">
-    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+  <div id="studio-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#0b0c0f]">
+    <div class="mx-auto max-w-7xl px-3 pb-8 sm:px-6">
 
-      <!-- Barra Superior do Estúdio -->
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-slate-800 bg-slate-900/90 px-3 py-2.5 shadow-xl">
-        <button id="studio-close-btn" onclick="closeGameStudio()" title="Voltar ao relatório (Esc)" class="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-white">
+      <!-- Barra superior do Estúdio -->
+      <div class="sticky top-0 z-10 -mx-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-white/[0.07] bg-[#0b0c0f]/90 px-3 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+        <button id="studio-close-btn" onclick="closeGameStudio()" title="Voltar ao relatório (Esc)" class="icon-btn h-9 w-9 shrink-0" aria-label="Voltar ao relatório">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          Relatório
         </button>
-
-        <div class="hidden h-8 w-px bg-slate-800 sm:block"></div>
 
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <h2 id="studio-match-title" class="truncate text-base font-extrabold text-white">Partida</h2>
-            <span id="studio-result-chip" class="shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-300"></span>
+            <h2 id="studio-match-title" class="truncate text-[15px] font-bold text-white">Partida</h2>
+            <span id="studio-result-chip" class="shrink-0 rounded-md bg-white/[0.07] px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-300"></span>
           </div>
-          <div class="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
+          <div class="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-slate-500">
             <span id="studio-opening-badge" class="truncate"></span>
             <span class="text-slate-700">•</span>
             <span id="studio-engine-badge" class="inline-flex shrink-0 items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>Stockfish carregando...</span>
           </div>
         </div>
 
-        <!-- Controles da Engine -->
-        <div class="flex items-center gap-2">
+        <!-- Controles da engine -->
+        <div class="flex w-full items-center gap-2 sm:w-auto">
           <input type="hidden" id="studio-depth-select" value="13" />
-          <div id="studio-depth-seg" class="flex rounded-xl border border-slate-800 bg-slate-950 p-0.5" title="Profundidade da análise do Stockfish">
-            <button data-depth="10" onclick="setStudioDepth(10)" class="studio-depth-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 transition hover:text-white">Rápida</button>
-            <button data-depth="13" onclick="setStudioDepth(13)" class="studio-depth-btn rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-white transition">Equilibrada</button>
-            <button data-depth="16" onclick="setStudioDepth(16)" class="studio-depth-btn rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 transition hover:text-white">Profunda</button>
+          <div id="studio-depth-seg" class="seg" title="Profundidade da análise do Stockfish">
+            <button data-depth="10" onclick="setStudioDepth(10)" class="studio-depth-btn seg-btn">Rápida</button>
+            <button data-depth="13" onclick="setStudioDepth(13)" class="studio-depth-btn seg-btn is-active">Equilibrada</button>
+            <button data-depth="16" onclick="setStudioDepth(16)" class="studio-depth-btn seg-btn">Profunda</button>
           </div>
-          <button id="studio-run-audit-btn" onclick="runFullGameStockfishAudit()" class="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+          <button id="studio-run-audit-btn" onclick="runFullGameStockfishAudit()" class="btn btn-primary h-9 flex-1 px-4 text-[13px] sm:flex-none">
             <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24">
               <polygon points="6 4 20 12 6 20 6 4"></polygon>
             </svg>
-            Analisar partida
+            Analisar<span class="hidden sm:inline">&nbsp;partida</span>
           </button>
         </div>
       </div>
 
       <!-- Aviso: partida de GM aberta a partir da análise do usuário -->
-      <div id="studio-return-banner" class="mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5">
-        <p class="text-xs text-amber-100">
-          <span class="font-bold text-amber-300">Partida de Grande Mestre.</span>
+      <div id="studio-return-banner" class="mt-4 hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-2.5">
+        <p class="text-sm text-amber-100">
+          <span class="font-semibold text-amber-300">Partida de Grande Mestre.</span>
           <span id="studio-return-text">Sua análise continua guardada.</span>
         </p>
-        <button onclick="returnToPreviousStudioGame()" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300">
+        <button onclick="returnToPreviousStudioGame()" class="btn btn-sm bg-amber-400 font-bold text-slate-950 hover:bg-amber-300">
           <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
           Voltar à minha partida
         </button>
       </div>
 
-      <!-- Barra de Progresso da Auditoria Stockfish -->
-      <div id="studio-progress-wrap" class="mt-3 hidden rounded-xl border border-emerald-500/30 bg-slate-900/90 px-4 py-2.5">
-        <div class="mb-1.5 flex items-center justify-between text-xs">
-          <span id="studio-progress-text" class="font-semibold text-emerald-400">Inicializando Stockfish...</span>
-          <span id="studio-progress-pct" class="font-mono text-slate-400">0%</span>
+      <!-- Progresso da análise Stockfish -->
+      <div id="studio-progress-wrap" class="mt-4 hidden card px-4 py-3">
+        <div class="mb-2 flex items-center justify-between text-xs">
+          <span id="studio-progress-text" class="font-medium text-slate-200">Inicializando Stockfish...</span>
+          <span id="studio-progress-pct" class="font-mono text-slate-500">0%</span>
         </div>
-        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-          <div id="studio-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-200"></div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div id="studio-progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-200"></div>
         </div>
       </div>
 
-      <!-- Grade Principal do Estúdio -->
-      <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Grade principal do Estúdio -->
+      <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
 
-        <!-- Coluna Esquerda: Tabuleiro Estilo Chess.com + Eval Bar + Controles -->
-        <div class="lg:col-span-6">
-          <div class="rounded-2xl border border-slate-800 bg-[#262421] p-4 shadow-xl">
+        <!-- Coluna esquerda: tabuleiro, barra de avaliação e controles -->
+        <div class="lg:col-span-7 xl:col-span-6">
+          <div class="card p-3 sm:p-4">
 
-            <!-- Jogador Topo (Estilo Chess.com) -->
-            <div class="mb-2.5 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#dcdcdc] text-[#8b8987] shadow-inner">
-                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 4a3.5 3.5 0 0 0-2.1 6.3C8.6 11.2 8 12.6 8 14h8c0-1.4-.6-2.8-1.9-3.7A3.5 3.5 0 0 0 12 4zm-5 12l-1 3h12l-1-3H7zm-1.5 4v1.5h13V20h-13z"/>
-                  </svg>
-                </div>
-                <div class="flex items-center gap-1.5 truncate text-xs">
-                  <span id="board-top-dot" class="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-500 bg-slate-950"></span>
-                  <span id="board-top-name" class="truncate font-bold text-white">Oponente</span>
-                  <span id="board-top-elo" class="font-normal text-[#9e9d9b]"></span>
-                </div>
+            <!-- Jogador de cima -->
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span id="board-top-dot" class="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-500 bg-slate-950"></span>
+                <span id="board-top-name" class="truncate text-sm font-semibold text-white">Oponente</span>
+                <span id="board-top-elo" class="text-sm text-slate-500"></span>
               </div>
-              <div id="board-top-clk-box" class="flex shrink-0 items-center gap-2 rounded-md bg-[#3c3a37] px-3 py-1.5 font-mono text-sm font-extrabold text-[#9e9d9b] transition-colors">
-                <svg id="board-top-clk-icon" class="hidden h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <div id="board-top-clk-box" class="flex shrink-0 items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-1.5 font-mono text-sm font-bold text-slate-500 transition-colors">
+                <svg id="board-top-clk-icon" class="hidden h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="9"></circle>
                   <polyline points="12 7 12 12 15 14"></polyline>
                 </svg>
@@ -559,38 +679,29 @@
               </div>
             </div>
 
-            <!-- Container Eval Bar + Tabuleiro -->
-            <div class="flex items-stretch gap-3">
-              <!-- Barra de Avaliação Vertical -->
-              <div class="relative flex w-7 shrink-0 flex-col justify-between overflow-hidden rounded-md border border-[#3c3a37] bg-[#1e1d1b] select-none" title="Avaliação Stockfish">
-                <div id="eval-bar-black" class="w-full bg-[#403d39] transition-all duration-300" style="height: 50%"></div>
-                <div id="eval-bar-white" class="w-full bg-[#ffffff] transition-all duration-300" style="height: 50%"></div>
-                <span id="eval-bar-score" class="absolute inset-x-0 top-1.5 text-center font-mono text-[10px] font-extrabold text-emerald-400 drop-shadow">0.0</span>
+            <!-- Barra de avaliação + tabuleiro -->
+            <div class="flex items-stretch gap-2.5">
+              <div class="relative flex w-6 shrink-0 flex-col justify-between overflow-hidden rounded-lg bg-[#2a2d33] select-none" title="Avaliação do Stockfish">
+                <div id="eval-bar-black" class="w-full bg-[#2a2d33] transition-all duration-300" style="height: 50%"></div>
+                <div id="eval-bar-white" class="w-full bg-[#eef0f3] transition-all duration-300" style="height: 50%"></div>
+                <span id="eval-bar-score" class="absolute inset-x-0 bottom-1.5 text-center font-mono text-[9px] font-bold text-slate-950">0.0</span>
               </div>
 
-              <!-- Tabuleiro Quadrado Responsivo + Overlay SVG de Setas -->
-              <div class="relative aspect-square w-full overflow-hidden rounded-md shadow-2xl">
+              <div class="relative aspect-square w-full overflow-hidden rounded-lg">
                 <div id="chessboard-grid" class="grid h-full w-full grid-cols-8 grid-rows-8"></div>
                 <svg id="board-arrows-svg" viewBox="0 0 800 800" class="pointer-events-none absolute inset-0 h-full w-full"></svg>
               </div>
             </div>
 
-            <!-- Jogador Base (Estilo Chess.com) -->
-            <div class="mt-2.5 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#dcdcdc] text-[#8b8987] shadow-inner">
-                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 4a3.5 3.5 0 0 0-2.1 6.3C8.6 11.2 8 12.6 8 14h8c0-1.4-.6-2.8-1.9-3.7A3.5 3.5 0 0 0 12 4zm-5 12l-1 3h12l-1-3H7zm-1.5 4v1.5h13V20h-13z"/>
-                  </svg>
-                </div>
-                <div class="flex items-center gap-1.5 truncate text-xs">
-                  <span id="board-bottom-dot" class="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-400 bg-slate-100"></span>
-                  <span id="board-bottom-name" class="truncate font-bold text-white">Jogador</span>
-                  <span id="board-bottom-elo" class="font-normal text-[#9e9d9b]"></span>
-                </div>
+            <!-- Jogador de baixo -->
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span id="board-bottom-dot" class="h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-400 bg-slate-100"></span>
+                <span id="board-bottom-name" class="truncate text-sm font-semibold text-white">Jogador</span>
+                <span id="board-bottom-elo" class="text-sm text-slate-500"></span>
               </div>
-              <div id="board-bottom-clk-box" class="flex shrink-0 items-center gap-2 rounded-md bg-[#11100f] px-3 py-1.5 font-mono text-sm font-extrabold text-white transition-colors">
-                <svg id="board-bottom-clk-icon" class="h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <div id="board-bottom-clk-box" class="flex shrink-0 items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-sm font-bold text-slate-950 transition-colors">
+                <svg id="board-bottom-clk-icon" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="9"></circle>
                   <polyline points="12 7 12 12 15 14"></polyline>
                 </svg>
@@ -598,118 +709,129 @@
               </div>
             </div>
 
-            <!-- Controles de Navegação -->
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#3c3a37] pt-3.5">
+            <!-- Navegação -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
-                <button onclick="goToPly(0)" class="rounded-lg border border-[#454341] bg-[#312e2b] px-3 py-2 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white" title="Início">|&lt;</button>
-                <button onclick="stepPly(-1)" class="rounded-lg border border-[#454341] bg-[#312e2b] px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white" title="Lance Anterior (Seta Esquerda)">&lt;</button>
-                <button onclick="stepPly(1)" class="rounded-lg border border-[#454341] bg-[#312e2b] px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white" title="Próximo Lance (Seta Direita)">&gt;</button>
-                <button onclick="goToPly(studioState.plies.length)" class="rounded-lg border border-[#454341] bg-[#312e2b] px-3 py-2 text-xs font-bold text-slate-200 hover:border-emerald-500/50 hover:text-white" title="Final">&gt;|</button>
+                <button onclick="goToPly(0)" class="icon-btn" title="Início" aria-label="Início">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
+                </button>
+                <button onclick="stepPly(-1)" class="icon-btn w-14" title="Lance anterior (seta esquerda)" aria-label="Lance anterior">
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button onclick="stepPly(1)" class="icon-btn w-14" title="Próximo lance (seta direita)" aria-label="Próximo lance">
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+                <button onclick="goToPly(studioState.plies.length)" class="icon-btn" title="Final" aria-label="Final">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline></svg>
+                </button>
               </div>
 
-              <div class="flex items-center gap-2">
-                <button onclick="jumpToNextMistake()" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25">
-                  Próximo Erro ⏭
+              <div class="flex items-center gap-1.5">
+                <button onclick="jumpToNextMistake()" class="btn btn-ghost btn-sm h-10 text-amber-300 hover:text-amber-200" title="Ir para o seu próximo erro">
+                  Próximo erro
+                  <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline></svg>
                 </button>
-                <button onclick="flipStudioBoard()" class="rounded-lg border border-[#454341] bg-[#312e2b] px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white" title="Inverter orientação do tabuleiro">
-                  ⇅ Inverter
+                <button onclick="flipStudioBoard()" class="icon-btn" title="Inverter o tabuleiro" aria-label="Inverter o tabuleiro">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="7 4 7 20"></polyline><polyline points="3 8 7 4 11 8"></polyline><polyline points="17 20 17 4"></polyline><polyline points="13 16 17 20 21 16"></polyline></svg>
                 </button>
               </div>
             </div>
 
-            <!-- Legenda de Setas -->
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <!-- Legenda -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
               <div class="flex items-center gap-4">
-                <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Melhor lance Stockfish</span>
-                <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Erro / Capivarada jogada</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Melhor lance</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span>Erro jogado</span>
               </div>
-              <span class="text-slate-500">Use ← e → no teclado</span>
+              <span class="hidden sm:inline">Use ← e → no teclado</span>
             </div>
           </div>
         </div>
 
-        <!-- Coluna Direita: Métricas ACPL, Gráfico de Vantagem, Diagnóstico e Lances -->
-        <div class="lg:col-span-6 space-y-4">
+        <!-- Coluna direita: métricas, curva de vantagem, lance atual, base de GMs e lances -->
+        <div class="space-y-4 lg:col-span-5 xl:col-span-6">
 
-          <!-- Card de Precisão & ACPL -->
-          <div id="studio-metrics" class="grid grid-cols-2 gap-3 sm:grid-cols-6">
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-3">
-              <p class="text-[11px] font-semibold uppercase text-slate-400">Sua Precisão</p>
-              <p id="studio-user-accuracy" class="mt-1 text-2xl font-extrabold text-emerald-400">—</p>
+          <!-- Resumo da partida -->
+          <div id="studio-metrics" class="card grid grid-cols-3 divide-x divide-white/[0.06] sm:grid-cols-5">
+            <div class="p-3.5">
+              <p class="eyebrow">Sua precisão</p>
+              <p id="studio-user-accuracy" class="mt-1 text-2xl font-bold text-emerald-400">—</p>
               <p id="studio-user-acpl" class="text-[11px] text-slate-500">ACPL: —</p>
             </div>
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-3">
-              <p class="text-[11px] font-semibold uppercase text-slate-400">Precisão Rival</p>
-              <p id="studio-opp-accuracy" class="mt-1 text-2xl font-extrabold text-slate-200">—</p>
+            <div class="p-3.5">
+              <p class="eyebrow">Rival</p>
+              <p id="studio-opp-accuracy" class="mt-1 text-2xl font-bold text-slate-200">—</p>
               <p id="studio-opp-acpl" class="text-[11px] text-slate-500">ACPL: —</p>
             </div>
-            <div class="rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-3.5 sm:col-span-2">
-              <p class="text-[11px] font-semibold uppercase text-cyan-300">Lances Brilhantes (!!)</p>
-              <p id="studio-brilliant-count" class="mt-1 text-2xl font-extrabold text-cyan-300">0</p>
+            <div class="p-3.5">
+              <p class="eyebrow">Brilhantes</p>
+              <p id="studio-brilliant-count" class="mt-1 text-2xl font-bold text-cyan-300">0</p>
               <p id="studio-best-count" class="text-[11px] text-slate-500">0 melhores lances</p>
             </div>
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-2">
-              <p class="text-[11px] font-semibold uppercase text-slate-400">Seus Erros (?)</p>
-              <p id="studio-mistakes-count" class="mt-1 text-2xl font-extrabold text-amber-400">0</p>
+            <div class="border-t border-white/[0.06] p-3.5 sm:border-t-0">
+              <p class="eyebrow">Erros</p>
+              <p id="studio-mistakes-count" class="mt-1 text-2xl font-bold text-amber-400">0</p>
               <p id="studio-inaccuracies-count" class="text-[11px] text-slate-500">0 imprecisões (?!)</p>
             </div>
-            <div class="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:col-span-2">
-              <p class="text-[11px] font-semibold uppercase text-slate-400">Capivaradas (??)</p>
-              <p id="studio-blunders-count" class="mt-1 text-2xl font-extrabold text-rose-400">0</p>
+            <div class="col-span-2 border-t border-white/[0.06] p-3.5 sm:col-span-1 sm:border-t-0">
+              <p class="eyebrow">Capivaradas</p>
+              <p id="studio-blunders-count" class="mt-1 text-2xl font-bold text-rose-400">0</p>
               <p id="studio-opp-blunders-count" class="text-[11px] text-slate-500">Rival: 0</p>
             </div>
           </div>
 
-          <!-- Gráfico de Vantagem (Eval Graph) -->
-          <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-            <div class="mb-2 flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Curva de Vantagem (Clique para navegar)</h3>
-              <span id="studio-current-eval-text" class="font-mono text-xs font-bold text-emerald-400">Posição Inicial (0.00)</span>
+          <!-- Curva de vantagem -->
+          <div class="card p-4">
+            <div class="mb-2.5 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-white">Curva de vantagem</h3>
+              <span id="studio-current-eval-text" class="truncate font-mono text-xs font-semibold text-slate-300">Posição Inicial (0.00)</span>
             </div>
-            <div class="h-28 w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950 p-1">
+            <div class="h-28 w-full overflow-hidden rounded-xl bg-[#2a2d33]">
               <svg id="eval-graph-svg" viewBox="0 0 600 120" preserveAspectRatio="none" class="h-full w-full cursor-pointer"></svg>
             </div>
+            <p class="mt-2 text-[11px] text-slate-500">Clique no gráfico para ir até aquele momento da partida.</p>
           </div>
 
-          <!-- Posição na Base de GMs (Supabase) -->
-          <div id="studio-gm-explorer-card" class="rounded-2xl border border-amber-500/40 bg-slate-900/90 p-4">
+          <!-- Análise do lance selecionado -->
+          <div id="studio-current-move-card" class="card p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Esta Posição na Base de GMs</span>
-              <span id="studio-gm-explorer-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">—</span>
-            </div>
-            <div id="studio-gm-explorer-body" class="mt-2 text-xs leading-relaxed text-slate-200">
-              <p class="text-slate-400">Carregando partidas de Grandes Mestres...</p>
-            </div>
-          </div>
-
-          <!-- Diagnóstico da Posição Atual & Sugestão Stockfish -->
-          <div id="studio-current-move-card" class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Análise do Lance Selecionado</span>
+              <h3 class="text-sm font-semibold text-white">Lance selecionado</h3>
               <span id="studio-move-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">Início</span>
             </div>
-            <p id="studio-move-feedback" class="mt-2 text-xs leading-relaxed text-slate-200">
+            <p id="studio-move-feedback" class="mt-2 text-sm leading-relaxed text-slate-300">
               Navegue pelos lances ou clique em <strong>Analisar partida</strong> para receber sugestões do Stockfish.
             </p>
-            <div id="studio-pv-box" class="mt-2.5 hidden rounded-xl border border-emerald-500/25 bg-emerald-950/25 px-3 py-2 text-xs">
-              <span class="font-bold text-emerald-400">Melhor continuação (PV): </span>
+            <div id="studio-pv-box" class="mt-3 hidden rounded-xl bg-emerald-500/[0.07] px-3 py-2 text-xs">
+              <span class="font-semibold text-emerald-400">Melhor continuação: </span>
               <span id="studio-pv-line" class="font-mono text-slate-200"></span>
             </div>
           </div>
 
-          <!-- Lista de Lances Anotada + Resumo de Erros da Partida -->
+          <!-- Esta posição na base de GMs (Supabase) -->
+          <div id="studio-gm-explorer-card" class="card border-amber-500/25 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="inline-flex items-center gap-2 text-sm font-semibold text-white">
+                <svg class="h-4 w-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"></path></svg>
+                Esta posição entre Grandes Mestres
+              </h3>
+              <span id="studio-gm-explorer-badge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">—</span>
+            </div>
+            <div id="studio-gm-explorer-body" class="mt-2.5 text-xs leading-relaxed text-slate-300">
+              <p class="text-slate-400">Carregando partidas de Grandes Mestres...</p>
+            </div>
+          </div>
+
+          <!-- Lances anotados + diagnóstico da partida -->
           <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <!-- Lista de Lances -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-              <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-300">Lances da Partida</h3>
-              <div id="studio-moves-list" class="max-h-64 overflow-y-auto pr-1 space-y-1 text-xs font-mono"></div>
+            <div class="card p-4">
+              <h3 class="mb-3 text-sm font-semibold text-white">Lances</h3>
+              <div id="studio-moves-list" class="thin-scroll max-h-72 space-y-0.5 overflow-y-auto pr-1 font-mono text-xs"></div>
             </div>
 
-            <!-- Diagnóstico de Erros da Partida -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-              <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-rose-400">Diagnóstico de Erros (Partida)</h3>
-              <div id="studio-match-diagnosis" class="max-h-64 overflow-y-auto pr-1 space-y-2.5 text-xs">
-                <p class="text-slate-400">Execute a auditoria do Stockfish para listar os momentos críticos e erros cometidos nesta partida.</p>
+            <div class="card p-4">
+              <h3 class="mb-3 text-sm font-semibold text-white">Seus momentos críticos</h3>
+              <div id="studio-match-diagnosis" class="thin-scroll max-h-72 space-y-2 overflow-y-auto pr-1 text-xs">
+                <p class="text-slate-400">Clique em <strong class="text-slate-200">Analisar partida</strong> para encontrar os lances em que você errou e o que o Stockfish jogaria.</p>
               </div>
             </div>
           </div>
@@ -719,8 +841,8 @@
     </div>
   </div>
 
-  <footer class="mt-16 border-t border-slate-800/80 py-6 text-center text-xs text-slate-500 no-print">
-    ZugChess v0.3 • Análise client-side via API pública do Chess.com, Stockfish WASM & Base de Grandes Mestres • As posições analisadas no Estúdio são consultadas na base de partidas de GMs do ZugChess (Supabase); nenhum dado pessoal é enviado.
+  <footer class="mt-10 border-t border-white/[0.06] py-8 text-center text-xs leading-relaxed text-slate-600 no-print">
+    <p class="mx-auto max-w-2xl px-4">ZugChess · Análise feita no seu navegador com a API pública do Chess.com e o Stockfish. As posições abertas no Estúdio são comparadas com a base de partidas de Grandes Mestres do ZugChess; nenhum dado pessoal é enviado.</p>
   </footer>
 
   <script>
@@ -1000,7 +1122,7 @@
         const { gm, dbIndex, reason } = item;
         const h = gm.headers;
         return `
-          <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
+          <div class="card print-card flex flex-col justify-between p-5">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <span class="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
@@ -1016,8 +1138,8 @@
               </p>
               <p class="mt-1.5 text-[11px] text-slate-400">Tema: <strong class="text-slate-200">${escapeHtml(gm.theme)}</strong> (${escapeHtml(gm.year)})</p>
             </div>
-            <button onclick="openGmGameInStudio(${dbIndex})" class="no-print mt-4 w-full rounded-xl border border-amber-500/40 bg-amber-500/15 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-400 hover:text-slate-950">
-              Abrir no Estúdio Stockfish
+            <button onclick="openGmGameInStudio(${dbIndex})" class="no-print btn btn-ghost btn-sm mt-5 w-full">
+              Estudar no tabuleiro
             </button>
           </div>
         `;
@@ -1124,11 +1246,11 @@
       msg.textContent = message;
 
       if (isError) {
-        toast.className = 'fixed bottom-5 right-5 z-50 max-w-md rounded-xl border border-rose-500/40 bg-slate-900/95 px-4 py-3 text-sm text-rose-100 shadow-2xl backdrop-blur';
+        toast.className = 'fixed bottom-5 right-5 z-[60] max-w-md rounded-xl border border-rose-500/30 bg-slate-900/95 px-4 py-3 text-sm text-rose-100 shadow-2xl backdrop-blur';
         icon.className = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-400 font-bold';
         icon.textContent = '!';
       } else {
-        toast.className = 'fixed bottom-5 right-5 z-50 max-w-md rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur';
+        toast.className = 'fixed bottom-5 right-5 z-[60] max-w-md rounded-xl border border-white/10 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur';
         icon.className = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 font-bold';
         icon.textContent = '✓';
       }
@@ -1725,6 +1847,8 @@
       const { stats, whiteOpeningsList, blackOpeningsList, errorBuckets, recommendations } = data;
 
       document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('hero-intro').classList.add('hidden');
+      document.getElementById('search-panel').classList.add('pt-8');
       document.getElementById('report-container').classList.remove('hidden');
       document.getElementById('export-actions').classList.remove('hidden');
       document.getElementById('export-actions').classList.add('block');
@@ -1733,6 +1857,7 @@
       document.getElementById('report-source-badge').textContent = stats.sourceLabel;
       document.getElementById('report-date').textContent = `Gerado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
       document.getElementById('report-username').textContent = stats.username;
+      document.getElementById('report-avatar').textContent = (stats.username || '?').charAt(0).toUpperCase();
       document.getElementById('report-subtitle').textContent = `Análise completa das últimas ${stats.total} partidas públicas no Chess.com`;
 
       const latestUserRating = stats.userRatings.length ? stats.userRatings[0] : '—';
@@ -1771,11 +1896,11 @@
       tcLabels.forEach(item => {
         const count = stats.timeControls[item.key];
         if (count > 0) {
-          tcEl.innerHTML += `<span class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200">${item.label}: <strong class="text-emerald-400">${count}</strong></span>`;
+          tcEl.innerHTML += `<span class="rounded-md bg-white/[0.05] px-2 py-1 text-xs font-medium text-slate-300">${item.label} <strong class="ml-0.5 text-white">${count}</strong></span>`;
         }
       });
       document.getElementById('stat-terminations').textContent =
-        `Derrotas: ${stats.lossReasons.checkmate} mate • ${stats.lossReasons.resignation} abandono • ${stats.lossReasons.timeout} tempo`;
+        `Derrotas: ${stats.lossReasons.checkmate} por mate, ${stats.lossReasons.resignation} por abandono, ${stats.lossReasons.timeout} no tempo`;
 
       // Barras Brancas vs Negras
       renderStackedBar('bar-white', 'bar-white-label', stats.white);
@@ -1785,9 +1910,9 @@
       const lossContainer = document.getElementById('loss-breakdown');
       const totalLosses = Math.max(1, stats.losses);
       const lossItems = [
-        { label: 'Por Abandono (Resignation)', count: stats.lossReasons.resignation, color: 'bg-amber-400' },
-        { label: 'Por Xeque-Mate', count: stats.lossReasons.checkmate, color: 'bg-rose-500' },
-        { label: 'Por Tempo Esgotado', count: stats.lossReasons.timeout, color: 'bg-purple-500' },
+        { label: 'Abandonou a partida', count: stats.lossReasons.resignation, color: 'bg-amber-400' },
+        { label: 'Levou xeque-mate', count: stats.lossReasons.checkmate, color: 'bg-rose-500' },
+        { label: 'Perdeu no tempo', count: stats.lossReasons.timeout, color: 'bg-sky-400' },
       ];
       lossContainer.innerHTML = stats.losses === 0
         ? `<p class="text-sm text-emerald-400">Nenhuma derrota registrada neste lote de partidas!</p>`
@@ -1795,11 +1920,11 @@
             const pct = Math.round((item.count / totalLosses) * 100);
             return `
               <div>
-                <div class="mb-1 flex justify-between text-xs">
-                  <span class="font-medium text-slate-300 print-text-dark">${item.label}</span>
-                  <span class="font-mono text-slate-400 print-muted">${item.count} (${pct}%)</span>
+                <div class="mb-2 flex justify-between text-sm">
+                  <span class="font-medium text-slate-200 print-text-dark">${item.label}</span>
+                  <span class="text-slate-500 print-muted">${item.count} <span class="text-slate-600">· ${pct}%</span></span>
                 </div>
-                <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div class="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
                   <div class="h-full rounded-full ${item.color}" style="width: ${pct}%"></div>
                 </div>
               </div>
@@ -1827,8 +1952,40 @@
       // Cruzar aberturas do jogador com a Base de Grandes Mestres
       renderMatchedGmGames(whiteOpeningsList, blackOpeningsList);
 
+      // Contadores das abas e prioridade número 1 na visão geral
+      document.getElementById('tab-count-games').textContent = data.analyzedGamesList.length;
+      document.getElementById('tab-count-errors').textContent =
+        Object.values(errorBuckets).filter(err => err.instances.length > 0).length;
+      const topRec = recommendations && recommendations[0];
+      const topRecCard = document.getElementById('overview-top-rec');
+      if (topRec) {
+        document.getElementById('overview-top-rec-title').textContent = topRec.title;
+        document.getElementById('overview-top-rec-body').textContent = topRec.body;
+        topRecCard.classList.remove('hidden');
+      } else {
+        topRecCard.classList.add('hidden');
+      }
+      setReportTab('overview', false);
+
       // Gerar texto Markdown para cópia/download
       lastMarkdownReport = generateMarkdownText(data);
+    }
+
+    // Abas do relatório: mostra uma seção por vez
+    function setReportTab(tab, scroll = true) {
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        const on = btn.getAttribute('data-tab') === tab;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-panel]').forEach(panel => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-panel') !== tab);
+      });
+      if (scroll) {
+        const nav = document.querySelector('[role="tablist"]');
+        const top = nav.closest('nav').offsetTop - 64;
+        if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+      }
     }
 
     // =========================================================================
@@ -1838,9 +1995,7 @@
       currentOutcomeFilter = outcome;
       document.querySelectorAll('.outcome-filter-btn').forEach(btn => {
         const isActive = btn.getAttribute('data-filter-outcome') === outcome;
-        btn.className = isActive
-          ? 'outcome-filter-btn rounded-lg bg-emerald-500 px-2.5 py-1.5 font-bold text-slate-950 transition'
-          : 'outcome-filter-btn rounded-lg px-2.5 py-1.5 font-semibold text-slate-400 hover:text-white transition';
+        btn.classList.toggle('is-active', isActive);
       });
       applyGamesFilter();
     }
@@ -1863,45 +2018,44 @@
 
       const tbody = document.getElementById('games-table-body');
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-500">Nenhuma partida encontrada para os filtros selecionados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-500">Nenhuma partida encontrada para os filtros selecionados.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(game => {
         const m = game._meta;
         const outcomeBadge = m.outcome === 'win'
-          ? '<span class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-400">Vitória</span>'
+          ? '<span class="inline-flex items-center gap-1.5 font-semibold text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Vitória</span>'
           : m.outcome === 'loss'
-            ? '<span class="rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 font-bold text-rose-400">Derrota</span>'
-            : '<span class="rounded-full border border-slate-600 bg-slate-800 px-2.5 py-0.5 font-bold text-slate-300">Empate</span>';
+            ? '<span class="inline-flex items-center gap-1.5 font-semibold text-rose-400"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>Derrota</span>'
+            : '<span class="inline-flex items-center gap-1.5 font-semibold text-slate-400"><span class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>Empate</span>';
 
         const colorChip = m.userColor === 'white'
-          ? '<span class="inline-flex items-center gap-1.5 font-semibold text-slate-200"><span class="h-3 w-3 rounded-sm border border-slate-400 bg-white"></span>Brancas</span>'
-          : '<span class="inline-flex items-center gap-1.5 font-semibold text-slate-300"><span class="h-3 w-3 rounded-sm border border-slate-600 bg-slate-950"></span>Negras</span>';
+          ? '<span class="inline-flex items-center gap-2 text-slate-300"><span class="h-3 w-3 rounded-[3px] bg-slate-100"></span>Brancas</span>'
+          : '<span class="inline-flex items-center gap-2 text-slate-300"><span class="h-3 w-3 rounded-[3px] border border-slate-500 bg-slate-950"></span>Negras</span>';
 
         const tcLabel = m.timeClass.charAt(0).toUpperCase() + m.timeClass.slice(1);
 
         return `
-          <tr class="transition hover:bg-slate-800/40">
-            <td class="py-3 pr-3 font-mono text-[11px] text-slate-400">${escapeHtml(m.date)}</td>
-            <td class="py-3 px-3">${colorChip}</td>
-            <td class="py-3 px-3">
-              <span class="font-bold text-slate-100 print-text-dark">${escapeHtml(m.opponentName)}</span>
-              ${m.oppElo ? `<span class="ml-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">${m.oppElo}</span>` : ''}
+          <tr onclick="openGameStudio(${m.index})" class="group transition-colors hover:bg-white/[0.03]">
+            <td class="py-3.5 pr-3 text-slate-500">${escapeHtml(m.date)}</td>
+            <td class="py-3.5 px-3">${colorChip}</td>
+            <td class="py-3.5 px-3">
+              <span class="font-semibold text-white print-text-dark">${escapeHtml(m.opponentName)}</span>
+              ${m.oppElo ? `<span class="ml-1 text-slate-500">${m.oppElo}</span>` : ''}
             </td>
-            <td class="py-3 px-3 max-w-[230px]">
-              <div class="flex items-center gap-1.5 truncate">
-                <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-400">${escapeHtml(game.eco)}</span>
+            <td class="py-3.5 px-3 max-w-[260px]">
+              <div class="flex items-center gap-2 truncate">
+                <span class="font-mono text-[11px] font-bold text-slate-500">${escapeHtml(game.eco)}</span>
                 <span class="truncate text-slate-300 print-text-dark" title="${escapeHtml(game.openingName)}">${escapeHtml(game.openingName)}</span>
               </div>
             </td>
-            <td class="py-3 px-3">
-              <span class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-semibold text-slate-300">${tcLabel}</span>
-            </td>
-            <td class="py-3 px-3">${outcomeBadge}</td>
-            <td class="py-3 pl-3 text-right no-print">
-              <button onclick="openGameStudio(${m.index})" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-slate-950">
-                Analisar com Stockfish
+            <td class="py-3.5 px-3 text-slate-400">${tcLabel}</td>
+            <td class="py-3.5 px-3">${outcomeBadge}</td>
+            <td class="py-3.5 pl-3 text-right no-print">
+              <button onclick="event.stopPropagation(); openGameStudio(${m.index})" class="btn btn-sm btn-ghost group-hover:border-emerald-500/50 group-hover:text-emerald-300">
+                Analisar
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
               </button>
             </td>
           </tr>
@@ -1931,7 +2085,8 @@
 
     function renderErrorsGrid(errorBuckets) {
       const grid = document.getElementById('errors-grid');
-      const list = Object.values(errorBuckets);
+      // Padrões com ocorrências primeiro; os que estão em ordem ficam no fim
+      const list = Object.values(errorBuckets).sort((a, b) => b.instances.length - a.instances.length);
 
       grid.innerHTML = list.map(err => {
         const count = err.instances.length;
@@ -1942,17 +2097,17 @@
             : 'border-amber-500/40 bg-amber-500/15 text-amber-300';
 
         const examplesHtml = count === 0
-          ? `<p class="mt-3 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs text-emerald-400/90">✓ Nenhuma ocorrência crítica detectada neste padrão.</p>`
+          ? `<p class="mt-4 text-xs font-medium text-emerald-400/90">✓ Nada preocupante neste ponto.</p>`
           : `<div class="mt-3 space-y-2">
               ${err.instances.slice(0, 3).map(inst => `
-                <div class="flex items-start justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-950/70 px-3 py-2 text-xs">
+                <div class="flex items-start justify-between gap-2 rounded-xl bg-white/[0.03] px-3 py-2.5 text-xs">
                   <div>
                     <span class="font-semibold text-slate-200 print-text-dark">vs. ${escapeHtml(inst.opponent)}</span>
                     <span class="ml-1.5 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">${escapeHtml(inst.move)}</span>
                     <p class="mt-0.5 text-slate-400 print-muted">${escapeHtml(inst.note)}</p>
                   </div>
                   ${inst.url ? `
-                    <a href="${inst.url}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg border border-slate-700 px-2 py-1 text-[11px] font-semibold text-emerald-400 hover:border-emerald-500 hover:bg-emerald-500/10">
+                    <a href="${inst.url}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 hover:bg-white/5 hover:text-white">
                       Ver jogo ↗
                     </a>
                   ` : ''}
@@ -1962,15 +2117,15 @@
             </div>`;
 
         return `
-          <div class="print-card flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/50 p-5">
+          <div class="card print-card flex flex-col p-5 ${count === 0 ? 'opacity-70' : ''}">
             <div>
               <div class="flex items-start justify-between gap-3">
-                <h4 class="text-sm font-bold text-white print-text-dark">${escapeHtml(err.title)}</h4>
-                <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${badgeStyle}">
+                <h4 class="text-[15px] font-semibold text-white print-text-dark">${escapeHtml(err.title)}</h4>
+                <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeStyle}">
                   ${count} ${count === 1 ? 'jogo' : 'jogos'}
                 </span>
               </div>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400 print-muted">${escapeHtml(err.description)}</p>
+              <p class="mt-1.5 text-sm leading-relaxed text-slate-400 print-muted">${escapeHtml(err.description)}</p>
             </div>
             ${examplesHtml}
           </div>
@@ -1992,12 +2147,12 @@
         const scoreColor = winPct >= 55 ? 'text-emerald-400' : winPct >= 40 ? 'text-amber-400' : 'text-rose-400';
 
         return `
-          <div class="rounded-xl border border-slate-800/90 bg-slate-950/60 p-3.5">
+          <div class="rounded-xl bg-white/[0.025] p-3.5">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-400">${escapeHtml(op.eco)}</span>
-                  <h4 class="truncate text-xs font-bold text-slate-100 print-text-dark" title="${escapeHtml(op.name)}">${escapeHtml(op.name)}</h4>
+                  <span class="font-mono text-[11px] font-bold text-slate-500">${escapeHtml(op.eco)}</span>
+                  <h4 class="truncate text-sm font-semibold text-slate-100 print-text-dark" title="${escapeHtml(op.name)}">${escapeHtml(op.name)}</h4>
                 </div>
                 <p class="mt-1 text-[11px] text-slate-400 print-muted">
                   ${op.total} ${op.total === 1 ? 'partida' : 'partidas'} • <span class="text-emerald-400">${op.wins}V</span> / ${op.draws}E / <span class="text-rose-400">${op.losses}D</span>
@@ -2005,7 +2160,7 @@
               </div>
               <span class="shrink-0 font-mono text-sm font-extrabold ${scoreColor}">${winPct}%</span>
             </div>
-            <div class="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div class="mt-3 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/[0.06]">
               <div class="bg-emerald-500" style="width: ${winPct}%"></div>
               <div class="bg-slate-500" style="width: ${drawPct}%"></div>
               <div class="bg-rose-500" style="width: ${lossPct}%"></div>
@@ -2025,12 +2180,12 @@
             : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
 
         return `
-          <div class="print-card rounded-2xl border border-slate-800 bg-slate-950/75 p-5">
-            <span class="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${tagClass}">
+          <div class="card print-card p-5">
+            <span class="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${tagClass}">
               ${escapeHtml(r.tag)}
             </span>
-            <h4 class="mt-2.5 text-base font-bold text-white print-text-dark">${escapeHtml(r.title)}</h4>
-            <p class="mt-1.5 text-xs leading-relaxed text-slate-300 print-muted">${escapeHtml(r.body)}</p>
+            <h4 class="mt-3 text-base font-semibold text-white print-text-dark">${escapeHtml(r.title)}</h4>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-400 print-muted">${escapeHtml(r.body)}</p>
           </div>
         `;
       }).join('');
@@ -2805,9 +2960,7 @@
       document.getElementById('studio-depth-select').value = String(depth);
       document.querySelectorAll('.studio-depth-btn').forEach(btn => {
         const on = btn.getAttribute('data-depth') === String(depth);
-        btn.classList.toggle('bg-slate-800', on);
-        btn.classList.toggle('text-white', on);
-        btn.classList.toggle('text-slate-400', !on);
+        btn.classList.toggle('is-active', on);
       });
     }
 
@@ -2978,10 +3131,10 @@
           const isLight = (rank + file) % 2 === 0;
           const isHighlight = lastMove && (lastMove.from === squareName || lastMove.to === squareName);
 
-          // Paleta clássica Chess.com: #ebecd0 (clara), #779556 (escura) e destaque amarelo-lima (#f5f682 / #b9ca43)
-          let bgClass = isLight ? 'bg-[#ebecd0]' : 'bg-[#779556]';
+          // Paleta do ZugChess: casas claras/escuras em cinza-azulado e último lance em âmbar suave
+          let bgClass = isLight ? 'bg-[#dfe4ea]' : 'bg-[#7d91a6]';
           if (isHighlight) {
-            bgClass = isLight ? 'bg-[#f5f682]' : 'bg-[#b9ca43]';
+            bgClass = isLight ? 'bg-[#f1e3a6]' : 'bg-[#c8b46a]';
           }
 
           const piece = boardMatrix[rank][file];
@@ -2991,9 +3144,9 @@
             pieceHtml = PIECE_SVGS[key] || '';
           }
 
-          const coordTextColor = isLight ? 'text-[#779556]' : 'text-[#ebecd0]';
-          const coordRank = fIdx === 0 ? `<span class="absolute left-1 top-0.5 text-[10px] font-extrabold leading-none select-none ${coordTextColor}">${8 - rank}</span>` : '';
-          const coordFile = rIdx === 7 ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-extrabold leading-none select-none ${coordTextColor}">${String.fromCharCode(97 + file)}</span>` : '';
+          const coordTextColor = isLight ? 'text-[#7d91a6]' : 'text-[#dfe4ea]';
+          const coordRank = fIdx === 0 ? `<span class="absolute left-1 top-0.5 text-[10px] font-bold leading-none select-none ${coordTextColor}">${8 - rank}</span>` : '';
+          const coordFile = rIdx === 7 ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-bold leading-none select-none ${coordTextColor}">${String.fromCharCode(97 + file)}</span>` : '';
 
           html += `<div class="relative flex items-center justify-center ${bgClass}">${coordRank}${coordFile}${pieceHtml}</div>`;
         }
@@ -3039,14 +3192,14 @@
       const bottomClkIcon = document.getElementById('board-bottom-clk-icon');
 
       if (topIsActive) {
-        topClkBox.className = 'flex shrink-0 items-center gap-2 rounded-md bg-[#11100f] px-3 py-1.5 font-mono text-sm font-extrabold text-white transition-colors';
+        topClkBox.className = 'flex shrink-0 items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-sm font-bold text-slate-950 transition-colors';
         topClkIcon.classList.remove('hidden');
-        bottomClkBox.className = 'flex shrink-0 items-center gap-2 rounded-md bg-[#3c3a37] px-3 py-1.5 font-mono text-sm font-extrabold text-[#9e9d9b] transition-colors';
+        bottomClkBox.className = 'flex shrink-0 items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-1.5 font-mono text-sm font-bold text-slate-500 transition-colors';
         bottomClkIcon.classList.add('hidden');
       } else {
-        bottomClkBox.className = 'flex shrink-0 items-center gap-2 rounded-md bg-[#11100f] px-3 py-1.5 font-mono text-sm font-extrabold text-white transition-colors';
+        bottomClkBox.className = 'flex shrink-0 items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-sm font-bold text-slate-950 transition-colors';
         bottomClkIcon.classList.remove('hidden');
-        topClkBox.className = 'flex shrink-0 items-center gap-2 rounded-md bg-[#3c3a37] px-3 py-1.5 font-mono text-sm font-extrabold text-[#9e9d9b] transition-colors';
+        topClkBox.className = 'flex shrink-0 items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-1.5 font-mono text-sm font-bold text-slate-500 transition-colors';
         topClkIcon.classList.add('hidden');
       }
 
@@ -3149,9 +3302,9 @@
       const scoreEl = document.getElementById('eval-bar-score');
       scoreEl.textContent = formatEvalLabel(evalWhiteCp, mateWhiteIn);
       if (whitePct >= 50) {
-        scoreEl.className = 'absolute inset-x-0 bottom-1.5 text-center font-mono text-[10px] font-extrabold text-slate-950';
+        scoreEl.className = 'absolute inset-x-0 bottom-1.5 text-center font-mono text-[9px] font-bold text-slate-950';
       } else {
-        scoreEl.className = 'absolute inset-x-0 top-1.5 text-center font-mono text-[10px] font-extrabold text-white';
+        scoreEl.className = 'absolute inset-x-0 top-1.5 text-center font-mono text-[9px] font-bold text-white';
       }
     }
 
@@ -3212,9 +3365,14 @@
       document.querySelectorAll('.studio-ply-btn').forEach(el => {
         const pNum = parseInt(el.getAttribute('data-ply'), 10);
         if (pNum === ply) {
-          el.classList.add('ring-2', 'ring-emerald-400', 'bg-slate-800');
+          el.classList.add('ring-1', 'ring-emerald-400/70', 'bg-emerald-500/15');
+          const list = document.getElementById('studio-moves-list');
+          const elTop = el.offsetTop - list.offsetTop;
+          if (elTop < list.scrollTop || elTop > list.scrollTop + list.clientHeight - el.offsetHeight) {
+            list.scrollTop = elTop - list.clientHeight / 2;
+          }
         } else {
-          el.classList.remove('ring-2', 'ring-emerald-400', 'bg-slate-800');
+          el.classList.remove('ring-1', 'ring-emerald-400/70', 'bg-emerald-500/15');
         }
       });
 
@@ -3496,14 +3654,14 @@
         const bClass = b && b.classification ? b.classification.textClass : 'text-slate-200';
 
         rowsHtml += `
-          <div class="grid grid-cols-12 items-center gap-1 rounded-lg bg-slate-950/60 px-2 py-1">
-            <span class="col-span-2 text-slate-500">${w.moveNumber}.</span>
-            <button data-ply="${w.ply}" onclick="goToPly(${w.ply})" class="studio-ply-btn col-span-5 flex items-center justify-between rounded px-2 py-1 text-left hover:bg-slate-800 ${wClass}">
+          <div class="grid grid-cols-12 items-center gap-1 rounded-lg px-1 py-0.5 ${(i / 2) % 2 === 0 ? 'bg-white/[0.025]' : ''}">
+            <span class="col-span-2 pl-1 text-slate-600">${w.moveNumber}.</span>
+            <button data-ply="${w.ply}" onclick="goToPly(${w.ply})" class="studio-ply-btn col-span-5 flex items-center justify-between rounded-md px-2 py-1 text-left hover:bg-white/[0.06] ${wClass}">
               <span>${escapeHtml(w.san)}${w.classification ? w.classification.symbol : ''}</span>
               <span class="text-[10px] text-slate-500">${w.evalWhiteCp !== null ? formatEvalLabel(w.evalWhiteCp, w.mateWhiteIn) : ''}</span>
             </button>
             ${b ? `
-              <button data-ply="${b.ply}" onclick="goToPly(${b.ply})" class="studio-ply-btn col-span-5 flex items-center justify-between rounded px-2 py-1 text-left hover:bg-slate-800 ${bClass}">
+              <button data-ply="${b.ply}" onclick="goToPly(${b.ply})" class="studio-ply-btn col-span-5 flex items-center justify-between rounded-md px-2 py-1 text-left hover:bg-white/[0.06] ${bClass}">
                 <span>${escapeHtml(b.san)}${b.classification ? b.classification.symbol : ''}</span>
                 <span class="text-[10px] text-slate-500">${b.evalWhiteCp !== null ? formatEvalLabel(b.evalWhiteCp, b.mateWhiteIn) : ''}</span>
               </button>
@@ -3522,7 +3680,7 @@
       const midY = height / 2;
 
       if (!plies.length) {
-        svg.innerHTML = `<line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="#334155" stroke-width="1" />`;
+        svg.innerHTML = `<line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="#4b505a" stroke-width="1" />`;
         return;
       }
 
@@ -3548,18 +3706,17 @@
         if (p.color === studioState.userColor && p.classification &&
             ['inaccuracy', 'mistake', 'blunder', 'brilliant'].includes(p.classification.key)) {
           const dotCol = p.classification.key === 'brilliant' ? '#22d3ee' : p.classification.key === 'blunder' ? '#f43f5e' : p.classification.key === 'mistake' ? '#fb923c' : '#fbbf24';
-          markers.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${dotCol}" stroke="#0f172a" stroke-width="1.2" />`);
+          markers.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${dotCol}" stroke="#16181c" stroke-width="1.5" vector-effect="non-scaling-stroke" />`);
         }
       });
 
       const currentX = (studioState.currentPly / totalSteps) * width;
-      const areaPoints = `0,${midY} ${points.join(' ')} ${width},${midY}`;
+      const areaPoints = `0,${height} ${points.join(' ')} ${width},${height}`;
 
       svg.innerHTML = `
-        <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="#334155" stroke-dasharray="4 4" stroke-width="1" />
-        <polygon points="${areaPoints}" fill="rgba(16, 185, 129, 0.16)" />
-        <polyline fill="none" stroke="#10b981" stroke-width="2" points="${points.join(' ')}" />
-        <line x1="${currentX.toFixed(1)}" y1="0" x2="${currentX.toFixed(1)}" y2="${height}" stroke="#f59e0b" stroke-width="1.5" />
+        <polygon points="${areaPoints}" fill="#e6e9ee" />
+        <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="#8d939e" stroke-opacity="0.5" stroke-width="1" vector-effect="non-scaling-stroke" />
+        <line x1="${currentX.toFixed(1)}" y1="0" x2="${currentX.toFixed(1)}" y2="${height}" stroke="#10b981" stroke-width="2" vector-effect="non-scaling-stroke" />
         ${markers.join('')}
       `;
 
